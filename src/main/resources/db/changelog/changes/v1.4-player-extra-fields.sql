@@ -1,5 +1,5 @@
 --liquibase formatted sql
---changeset admartnav:0004-player-extra-fields
+--changeset admartnav:0005-player-extra-fields
 
 
 ALTER TABLE player

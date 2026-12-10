@@ -17,9 +17,9 @@ services:
     depends_on:
       - postgres
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/team_manager
-      DB_USER: admin
-      DB_PASSWORD: pass
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/team_manager
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: pass
     ports:
       - "8080:8080"
 

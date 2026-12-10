@@ -1,5 +1,5 @@
 --liquibase formatted sql
---changeset admartnav:0005-user-player-relationship
+--changeset admartnav:0006-user-player-relationship
 
 ALTER TABLE player
     ADD COLUMN user_id UUID;
