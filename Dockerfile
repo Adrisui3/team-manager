@@ -1,17 +1,19 @@
 # Build stage: compile the Spring Boot application
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM eclipse-temurin:25-jdk AS builder
 WORKDIR /workspace/app
 
-# Cache dependencies
+# Cache the Maven distribution (via the wrapper) and dependencies
+COPY mvnw ./
+COPY .mvn .mvn
 COPY pom.xml ./
-RUN mvn -B -DskipTests dependency:go-offline
+RUN chmod +x mvnw && ./mvnw -B -DskipTests dependency:go-offline
 
 # Copy source and build
 COPY src ./src
-RUN mvn -B -DskipTests package
+RUN ./mvnw -B -DskipTests package
 
 # Runtime stage: use a slim JRE image
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 # Copy the packaged Spring Boot jar from the builder image

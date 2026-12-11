@@ -2,16 +2,33 @@ package com.manager.auth.adapter.out.persistence.mapper;
 
 import com.manager.auth.adapter.out.persistence.users.UserVerificationJpaEntity;
 import com.manager.auth.model.users.UserVerification;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
+import org.springframework.stereotype.Component;
 
-@Mapper(componentModel = "spring")
-public interface UserVerificationMapper {
+@Component
+public class UserVerificationMapper {
 
-    @Mapping(target = "userId", source = "user.id")
-    UserVerification toUserVerification(UserVerificationJpaEntity userVerificationJpaEntity);
+    public UserVerification toUserVerification(UserVerificationJpaEntity userVerificationJpaEntity) {
+        if (userVerificationJpaEntity == null) {
+            return null;
+        }
 
-    @Mapping(target = "user", ignore = true)
-    UserVerificationJpaEntity toUserVerificationJpaEntity(UserVerification userVerification);
+        return UserVerification.builder()
+                .id(userVerificationJpaEntity.getId())
+                .expirationDate(userVerificationJpaEntity.getExpirationDate())
+                .verificationCode(userVerificationJpaEntity.getVerificationCode())
+                .userId(userVerificationJpaEntity.getUser() != null ? userVerificationJpaEntity.getUser().getId() : null)
+                .build();
+    }
 
+    public UserVerificationJpaEntity toUserVerificationJpaEntity(UserVerification userVerification) {
+        if (userVerification == null) {
+            return null;
+        }
+
+        UserVerificationJpaEntity userVerificationJpaEntity = new UserVerificationJpaEntity();
+        userVerificationJpaEntity.setId(userVerification.id());
+        userVerificationJpaEntity.setExpirationDate(userVerification.expirationDate());
+        userVerificationJpaEntity.setVerificationCode(userVerification.verificationCode());
+        return userVerificationJpaEntity;
+    }
 }

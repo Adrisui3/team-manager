@@ -4,6 +4,7 @@ import com.manager.email.model.Email;
 import com.manager.email.model.EmailStatus;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public final class EmailGenerator {
 
@@ -21,6 +22,11 @@ public final class EmailGenerator {
         generator.createdAt(LocalDateTime.now());
         generator.status(EmailStatus.PENDING);
         return generator;
+    }
+
+    public EmailGenerator id(UUID id) {
+        builder.id(id);
+        return this;
     }
 
     public EmailGenerator toEmail(String email) {

@@ -10,7 +10,7 @@ import java.time.LocalDate;
 
 @Schema(name = "CreatePaymentRequest", description = "Payload to create a payment")
 public record CreatePaymentRequestDTO(
-        @NotNull double amount,
+        @NotNull Double amount,
         @NotBlank @Size(min = 1, max = 10) @Schema(description = "Unique identifier") String code,
         @NotBlank @Size(min = 1, max = 60) @Schema(description = "Name") String name,
         @Size(max = 255) @Schema(description = "Description") String description,

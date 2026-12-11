@@ -104,6 +104,11 @@ public final class PlayerGenerator {
         return this;
     }
 
+    public PlayerGenerator userId(UUID userId) {
+        builder.userId(userId);
+        return this;
+    }
+
     public Player build() {
         return builder.build();
     }
