@@ -6,6 +6,7 @@ import com.manager.auth.application.service.JwtService;
 import com.manager.auth.model.exceptions.ExpiredSessionException;
 import com.manager.auth.model.users.User;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.io.IOException;
+import java.util.Set;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -36,6 +38,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.handlerExceptionResolver = handlerExceptionResolver;
     }
 
+    private static final Set<String> SKIPPED_PATHS = Set.of(
+            "/v1/auth/login",
+            "/v1/users/set-password"
+    );
+
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        return SKIPPED_PATHS.contains(request.getServletPath());
+    }
+
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
@@ -46,28 +58,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
-            final String token = authHeader.replace("Bearer ", "");
-            final String userEmail = jwtService.extractUsername(token);
-
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            if (userEmail != null && authentication == null) {
-                User user =
-                        userRepository.findByEmail(userEmail).orElseThrow(() -> new RuntimeException("User not found" +
-                                "."));
-                if (jwtService.isTokenValid(token, userEmail)) {
-                    SecurityUserDetails userDetails = new SecurityUserDetails(user);
-                    UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
-                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                    usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
-                }
-            }
-
-            filterChain.doFilter(request, response);
+            authenticate(request, authHeader.substring("Bearer ".length()));
         } catch (ExpiredJwtException e) {
             handlerExceptionResolver.resolveException(request, response, null, new ExpiredSessionException());
+            return;
+        } catch (JwtException e) {
+            // Invalid signature / malformed token: continue unauthenticated so protected routes answer 401.
+            SecurityContextHolder.clearContext();
         } catch (Exception ex) {
             handlerExceptionResolver.resolveException(request, response, null, ex);
+            return;
+        }
+
+        filterChain.doFilter(request, response);
+    }
+
+    private void authenticate(HttpServletRequest request, String token) {
+        final String userEmail = jwtService.extractUsername(token);
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (userEmail != null && authentication == null) {
+            User user = userRepository.findByEmail(userEmail)
+                    .orElseThrow(() -> new RuntimeException("User not found."));
+            if (jwtService.isTokenValid(token, userEmail)) {
+                SecurityUserDetails userDetails = new SecurityUserDetails(user);
+                UsernamePasswordAuthenticationToken authToken =
+                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(authToken);
+            }
         }
     }
 }
