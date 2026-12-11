@@ -1,0 +1,7 @@
+.git
+.github
+.idea
+target
+src/build
+*.md
+.env

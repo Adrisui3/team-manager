@@ -1,6 +1,6 @@
 package com.manager.auth.adapter.config.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.manager.shared.ErrorCode;
 import com.manager.shared.response.ErrorResponse;
 import jakarta.servlet.http.HttpServletResponse;
@@ -51,7 +51,7 @@ public class SecurityConfiguration {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper om) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper om) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -98,7 +98,7 @@ public class SecurityConfiguration {
         return config.getAuthenticationManager();
     }
 
-    private void writeDto(HttpServletResponse res, ObjectMapper om, HttpStatus status, String message) throws IOException {
+    private void writeDto(HttpServletResponse res, JsonMapper om, HttpStatus status, String message) throws IOException {
         ErrorCode code = status.equals(HttpStatus.FORBIDDEN) ? ErrorCode.FORBIDDEN : ErrorCode.UNAUTHORIZED;
 
         res.setStatus(status.value());
