@@ -1,13 +1,13 @@
 package com.manager.payments.application.port.in.receipts;
 
 import com.manager.payments.application.port.out.PaymentRepository;
-import com.manager.payments.application.port.out.PlayerPaymentAssignmentRepository;
+import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.application.port.out.PlayerRepository;
 import com.manager.payments.application.port.out.ReceiptRepository;
 import com.manager.payments.generator.PaymentGenerator;
 import com.manager.payments.generator.PlayerGenerator;
 import com.manager.payments.generator.ReceiptGenerator;
-import com.manager.payments.model.assignments.PlayerPaymentAssignment;
+import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.players.Player;
 import com.manager.payments.model.receipts.Receipt;
@@ -38,7 +38,7 @@ class IssueNewReceiptsUseCaseIntegrationTest {
     private PaymentRepository paymentRepository;
 
     @Autowired
-    private PlayerPaymentAssignmentRepository playerPaymentAssignmentRepository;
+    private SubscriptionRepository subscriptionRepository;
 
     @Autowired
     private ReceiptRepository receiptRepository;
@@ -55,7 +55,7 @@ class IssueNewReceiptsUseCaseIntegrationTest {
                 .endDate(LocalDate.of(2026, 6, 30))
                 .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
                 .build());
-        playerPaymentAssignmentRepository.save(PlayerPaymentAssignment.builder()
+        subscriptionRepository.save(Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build());
@@ -92,7 +92,7 @@ class IssueNewReceiptsUseCaseIntegrationTest {
                 .endDate(LocalDate.of(2026, 6, 30))
                 .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
                 .build());
-        playerPaymentAssignmentRepository.save(PlayerPaymentAssignment.builder()
+        subscriptionRepository.save(Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build());
@@ -129,7 +129,7 @@ class IssueNewReceiptsUseCaseIntegrationTest {
                 .endDate(LocalDate.of(2026, 6, 30))
                 .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
                 .build());
-        playerPaymentAssignmentRepository.save(PlayerPaymentAssignment.builder()
+        subscriptionRepository.save(Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build());

@@ -2,16 +2,13 @@ package com.manager.payments.adapter.in.rest.controller;
 
 import com.manager.payments.adapter.in.rest.dto.models.PaymentDto;
 import com.manager.payments.adapter.in.rest.dto.models.PlayerDto;
-import com.manager.payments.adapter.in.rest.dto.models.PlayerPaymentAssignmentDto;
 import com.manager.payments.adapter.in.rest.dto.models.ReceiptDto;
 import com.manager.payments.adapter.in.rest.dto.request.CreatePlayerRequestDTO;
 import com.manager.payments.adapter.in.rest.dto.request.UpdatePlayerRequestDTO;
-import com.manager.payments.adapter.out.persistence.assignments.PlayerPaymentAssignmentMapper;
 import com.manager.payments.adapter.out.persistence.payments.PaymentMapper;
 import com.manager.payments.adapter.out.persistence.players.PlayerMapper;
 import com.manager.payments.adapter.out.persistence.receipts.ReceiptMapper;
 import com.manager.payments.application.port.in.players.*;
-import com.manager.payments.model.assignments.PlayerPaymentAssignment;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.players.Category;
 import com.manager.payments.model.players.Player;
@@ -47,9 +44,8 @@ import java.util.UUID;
 @PreAuthorize("hasAnyRole('ADMIN', 'COACH')")
 public class PlayerController {
 
-    private final PlayerPaymentAssignmentMapper playerPaymentAssignmentMapper;
     private final CreatePlayerUseCase createPlayerUseCase;
-    private final AssignPaymentToPlayerUseCase assignPaymentToPlayerUseCase;
+    private final SubscribePlayerToPaymentUseCase subscribePlayerToPaymentUseCase;
     private final PlayerMapper playerMapper;
     private final ReceiptMapper receiptMapper;
     private final PaymentMapper paymentMapper;
@@ -128,25 +124,6 @@ public class PlayerController {
         return ResponseEntity.created(URI.create("/v1/players/" + newPlayer.id())).body(new ResponseDto<>(playerMapper.toPlayerDto(newPlayer)));
     }
 
-    @Operation(summary = "Assigns payment to player")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "Assignment created",
-                    useReturnTypeSchema = true),
-            @ApiResponse(responseCode = "404", description = "Player or payment not found",
-                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
-                            ErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Assignment already exists",
-                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
-                            ErrorResponse.class)))
-    })
-    @PostMapping("/{playerId}/assign/{paymentId}")
-    public ResponseEntity<ResponseDto<PlayerPaymentAssignmentDto>> assignPaymentToPlayer(@PathVariable("playerId") UUID playerId,
-                                                                                         @PathVariable("paymentId") UUID paymentId) {
-        PlayerPaymentAssignment assignment = assignPaymentToPlayerUseCase.assignPaymentToPlayer(playerId, paymentId);
-        return ResponseEntity.created(URI.create("/v1/players/" + playerId + "/payments")).body(new ResponseDto<>(
-                playerPaymentAssignmentMapper.toPlayerPaymentAssignmentDto(assignment)));
-    }
-
     @Operation(summary = "Get payments assigned to a player", description = "Supports pagination")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "List of payments assigned to the player",
@@ -174,7 +151,7 @@ public class PlayerController {
     @DeleteMapping("/{playerId}/unassign/{paymentId}")
     public ResponseEntity<ResponseDto<String>> unassignPaymentFromPlayer(@PathVariable("playerId") UUID playerId,
                                                                          @PathVariable("paymentId") UUID paymentId) {
-        assignPaymentToPlayerUseCase.unassignPaymentToPlayer(playerId, paymentId);
+        subscribePlayerToPaymentUseCase.unsubscribe(playerId, paymentId);
         return ResponseEntity.ok(new ResponseDto<>("Payment with id " + playerId + " was " +
                 "unassigned from player with id " + playerId));
     }

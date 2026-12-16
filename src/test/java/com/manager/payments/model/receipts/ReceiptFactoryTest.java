@@ -1,6 +1,6 @@
 package com.manager.payments.model.receipts;
 
-import com.manager.payments.model.assignments.PlayerPaymentAssignment;
+import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.billing.BillingPeriod;
 import com.manager.payments.model.billing.BillingPeriodFactory;
 import com.manager.payments.model.payments.Payment;
@@ -34,13 +34,13 @@ class ReceiptFactoryTest {
                 .status(PaymentStatus.ACTIVE)
                 .build();
         BillingPeriod billingPeriod = BillingPeriodFactory.build(payment, startDate);
-        PlayerPaymentAssignment playerPaymentAssignment = PlayerPaymentAssignment.builder()
+        Subscription subscription = Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build();
 
         //then
-        Receipt receipt = ReceiptFactory.buildForBillingPeriod(playerPaymentAssignment, billingPeriod, startDate);
+        Receipt receipt = ReceiptFactory.buildForBillingPeriod(subscription, billingPeriod, startDate);
 
         //then
         assertThat(receipt.amount()).isEqualTo(payment.amount());
@@ -65,13 +65,13 @@ class ReceiptFactoryTest {
                 .status(PaymentStatus.ACTIVE)
                 .build();
         BillingPeriod billingPeriod = BillingPeriodFactory.build(payment, startDate);
-        PlayerPaymentAssignment playerPaymentAssignment = PlayerPaymentAssignment.builder()
+        Subscription subscription = Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build();
 
         //then
-        Receipt receipt = ReceiptFactory.buildForBillingPeriod(playerPaymentAssignment, billingPeriod, currentDate);
+        Receipt receipt = ReceiptFactory.buildForBillingPeriod(subscription, billingPeriod, currentDate);
 
         //then
         assertThat(receipt.amount()).isEqualTo(payment.amount().divide(BigDecimal.valueOf(2), RoundingMode.HALF_UP));
@@ -95,13 +95,13 @@ class ReceiptFactoryTest {
                 .status(PaymentStatus.ACTIVE)
                 .build();
         BillingPeriod billingPeriod = BillingPeriodFactory.build(payment, startDate);
-        PlayerPaymentAssignment playerPaymentAssignment = PlayerPaymentAssignment.builder()
+        Subscription subscription = Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build();
 
         //then
-        Receipt receipt = ReceiptFactory.buildForBillingPeriod(playerPaymentAssignment, billingPeriod, currentDate);
+        Receipt receipt = ReceiptFactory.buildForBillingPeriod(subscription, billingPeriod, currentDate);
 
         //then
         assertThat(receipt.amount()).isEqualTo(payment.amount().divide(BigDecimal.valueOf(2), RoundingMode.HALF_UP));
@@ -120,13 +120,13 @@ class ReceiptFactoryTest {
                 .periodicity(Periodicity.ONCE)
                 .status(PaymentStatus.ACTIVE)
                 .build();
-        PlayerPaymentAssignment playerPaymentAssignment = PlayerPaymentAssignment.builder()
+        Subscription subscription = Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build();
 
         //then
-        Receipt receipt = ReceiptFactory.buildForUniquePayment(playerPaymentAssignment, currentDate);
+        Receipt receipt = ReceiptFactory.buildForUniquePayment(subscription, currentDate);
 
         //then
         assertThat(receipt.amount()).isEqualTo(payment.amount());

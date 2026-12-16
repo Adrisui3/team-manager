@@ -1,7 +1,7 @@
 package com.manager.payments.application.service.players;
 
 import com.manager.payments.application.port.in.players.GetPlayerPaymentsUseCase;
-import com.manager.payments.application.port.out.PlayerPaymentAssignmentRepository;
+import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.application.port.out.PlayerRepository;
 import com.manager.payments.model.exceptions.PlayerNotFoundException;
 import com.manager.payments.model.payments.Payment;
@@ -19,7 +19,7 @@ import java.util.UUID;
 public class GetPlayerPaymentsService implements GetPlayerPaymentsUseCase {
 
     private final PlayerRepository playerRepository;
-    private final PlayerPaymentAssignmentRepository playerPaymentAssignmentRepository;
+    private final SubscriptionRepository subscriptionRepository;
 
     @Override
     public Page<Payment> getPlayerPayments(UUID playerId, Pageable pageable) {
@@ -27,6 +27,6 @@ public class GetPlayerPaymentsService implements GetPlayerPaymentsUseCase {
             throw PlayerNotFoundException.byId(playerId);
         }
 
-        return playerPaymentAssignmentRepository.findAllPaymentsByPlayerId(playerId, pageable);
+        return subscriptionRepository.findAllPaymentsByPlayerId(playerId, pageable);
     }
 }

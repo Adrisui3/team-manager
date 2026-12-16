@@ -28,7 +28,7 @@ public interface PlayerJpaRepository extends JpaRepository<PlayerJpaEntity, UUID
                  and (:hasPendingReceipt is null or :hasPendingReceipt = false or exists (
                      select 1 from ReceiptJpaEntity r where r.player = p and r.status = 'PENDING'))
                  and (:withoutPaymentAssigned is null or :withoutPaymentAssigned = false or not exists (
-                     select 1 from PlayerPaymentAssignmentJpaEntity a where a.player = p))
+                     select 1 from SubscriptionJpaEntity a where a.player = p))
                  and (:hasOverdueReceipt is null or :hasOverdueReceipt = false or exists (
                      select 1 from ReceiptJpaEntity r where r.player = p and r.status = 'OVERDUE'))
             """)

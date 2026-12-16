@@ -1,6 +1,6 @@
 package com.manager.payments.model.receipts;
 
-import com.manager.payments.model.assignments.PlayerPaymentAssignment;
+import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.billing.BillingPeriod;
 import com.manager.payments.model.payments.Payment;
 import jakarta.annotation.Nullable;
@@ -18,23 +18,23 @@ public class ReceiptFactory {
     private ReceiptFactory() {
     }
 
-    public static Receipt buildForUniquePayment(PlayerPaymentAssignment playerPaymentAssignment, LocalDate date) {
-        String code = buildReceiptCode(playerPaymentAssignment, null);
+    public static Receipt buildForUniquePayment(Subscription subscription, LocalDate date) {
+        String code = buildReceiptCode(subscription, null);
         return Receipt.builder()
                 .code(code)
-                .amount(playerPaymentAssignment.payment().amount().setScale(2, RoundingMode.HALF_UP))
+                .amount(subscription.payment().amount().setScale(2, RoundingMode.HALF_UP))
                 .issuedDate(date)
                 .expiryDate(date.plusDays(RECEIPT_EXPIRATION_DAYS))
                 .status(ReceiptStatus.PENDING)
-                .player(playerPaymentAssignment.player())
-                .payment(playerPaymentAssignment.payment())
+                .player(subscription.player())
+                .payment(subscription.payment())
                 .build();
     }
 
-    public static Receipt buildForBillingPeriod(PlayerPaymentAssignment playerPaymentAssignment,
+    public static Receipt buildForBillingPeriod(Subscription subscription,
                                                 BillingPeriod billingPeriod, LocalDate date) {
-        BigDecimal amount = computeReceiptAmount(playerPaymentAssignment.payment(), billingPeriod, date);
-        String code = buildReceiptCode(playerPaymentAssignment, billingPeriod);
+        BigDecimal amount = computeReceiptAmount(subscription.payment(), billingPeriod, date);
+        String code = buildReceiptCode(subscription, billingPeriod);
         return Receipt.builder()
                 .code(code)
                 .amount(amount.setScale(2, RoundingMode.HALF_UP))
@@ -43,8 +43,8 @@ public class ReceiptFactory {
                 .periodStartDate(billingPeriod.start())
                 .periodEndDate(billingPeriod.end())
                 .status(ReceiptStatus.PENDING)
-                .player(playerPaymentAssignment.player())
-                .payment(playerPaymentAssignment.payment())
+                .player(subscription.player())
+                .payment(subscription.payment())
                 .build();
     }
 
@@ -58,14 +58,14 @@ public class ReceiptFactory {
         return payment.amount().multiply(BigDecimal.valueOf(remainderPercentage));
     }
 
-    private static String buildReceiptCode(PlayerPaymentAssignment playerPaymentAssignment,
+    private static String buildReceiptCode(Subscription subscription,
                                            @Nullable BillingPeriod billingPeriod) {
-        String playerId = playerPaymentAssignment.player().personalId();
-        String paymentCode = playerPaymentAssignment.payment().code();
+        String playerId = subscription.player().personalId();
+        String paymentCode = subscription.payment().code();
         String code = String.join("-", playerId, paymentCode);
 
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMuuuu");
-        String dates = switch (playerPaymentAssignment.payment().periodicity()) {
+        String dates = switch (subscription.payment().periodicity()) {
             case MONTHLY -> billingPeriod.start().format(fmt);
             case QUARTERLY -> String.join("-", billingPeriod.start().format(fmt), billingPeriod.end().format(fmt));
             case ONCE -> "";

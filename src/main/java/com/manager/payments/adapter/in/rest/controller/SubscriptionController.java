@@ -1,0 +1,58 @@
+package com.manager.payments.adapter.in.rest.controller;
+
+import com.manager.payments.adapter.in.rest.dto.models.SubscriptionDto;
+import com.manager.payments.adapter.in.rest.dto.request.CreateSubscriptionRequestDTO;
+import com.manager.payments.adapter.out.persistence.subscriptions.SubscriptionMapper;
+import com.manager.payments.application.port.in.players.SubscribePlayerToPaymentUseCase;
+import com.manager.payments.model.subscriptions.Subscription;
+import com.manager.shared.response.ErrorResponse;
+import com.manager.shared.response.ResponseDto;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+
+@Tag(name = "Subscriptions", description = "Subscriptions management endpoints")
+@RestController
+@RequestMapping("/v1/subscriptions")
+@RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN', 'COACH')")
+public class SubscriptionController {
+
+    private final SubscribePlayerToPaymentUseCase subscribePlayerToPaymentUseCase;
+    private final SubscriptionMapper subscriptionMapper;
+
+    @Operation(summary = "Subscribes a player to a payment")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Subscription created",
+                    useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "400", description = "Missing player or payment id, or invalid end date",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Player or payment not found",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "Subscription already exists",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class)))
+    })
+    @PostMapping
+    public ResponseEntity<ResponseDto<SubscriptionDto>> createSubscription(@Valid @RequestBody CreateSubscriptionRequestDTO requestDTO) {
+        Subscription subscription = subscribePlayerToPaymentUseCase.subscribe(requestDTO.playerId(),
+                requestDTO.paymentId(), requestDTO.endDate());
+        return ResponseEntity.created(URI.create("/v1/players/" + requestDTO.playerId() + "/payments"))
+                .body(new ResponseDto<>(subscriptionMapper.toSubscriptionDto(subscription)));
+    }
+}

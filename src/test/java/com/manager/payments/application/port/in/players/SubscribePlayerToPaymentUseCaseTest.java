@@ -1,12 +1,12 @@
 package com.manager.payments.application.port.in.players;
 
 import com.manager.payments.application.port.out.PaymentRepository;
-import com.manager.payments.application.port.out.PlayerPaymentAssignmentRepository;
+import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.application.port.out.PlayerRepository;
 import com.manager.payments.application.port.out.ReceiptRepository;
 import com.manager.payments.generator.PaymentGenerator;
 import com.manager.payments.generator.PlayerGenerator;
-import com.manager.payments.model.exceptions.AssignmentAlreadyExistsException;
+import com.manager.payments.model.exceptions.SubscriptionAlreadyExistsException;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.players.Player;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
 @SpringBootTest
 @ActiveProfiles("test")
 @ExtendWith(MockitoExtension.class)
-class AssignPaymentToPlayerUseCaseTest {
+class SubscribePlayerToPaymentUseCaseTest {
 
     @MockitoBean
     private PlayerRepository playerRepository;
@@ -38,16 +38,16 @@ class AssignPaymentToPlayerUseCaseTest {
     private PaymentRepository paymentRepository;
 
     @MockitoBean
-    private PlayerPaymentAssignmentRepository playerPaymentAssignmentRepository;
+    private SubscriptionRepository subscriptionRepository;
 
     @MockitoBean
     private ReceiptRepository receiptRepository;
 
     @Autowired
-    private AssignPaymentToPlayerUseCase assignPaymentToPlayerUseCase;
+    private SubscribePlayerToPaymentUseCase subscribePlayerToPaymentUseCase;
 
     @Test
-    void shouldAssignPaymentToPlayer() {
+    void shouldSubscribePlayerToPayment() {
         UUID playerId = UUID.randomUUID();
         Player player = PlayerGenerator.player().id(playerId).build();
         when(playerRepository.findById(playerId)).thenReturn(Optional.of(player));
@@ -56,16 +56,16 @@ class AssignPaymentToPlayerUseCaseTest {
         Payment payment = PaymentGenerator.payment().id(paymentId).build();
         when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
 
-        when(playerPaymentAssignmentRepository.existsByPlayerIdAndPaymentId(playerId, paymentId)).thenReturn(false);
-        when(playerPaymentAssignmentRepository.save(any())).then(returnsFirstArg());
+        when(subscriptionRepository.existsByPlayerIdAndPaymentId(playerId, paymentId)).thenReturn(false);
+        when(subscriptionRepository.save(any())).then(returnsFirstArg());
 
-        assignPaymentToPlayerUseCase.assignPaymentToPlayer(playerId, paymentId);
+        subscribePlayerToPaymentUseCase.subscribe(playerId, paymentId, null);
 
-        verify(playerPaymentAssignmentRepository).save(any());
+        verify(subscriptionRepository).save(any());
     }
 
     @Test
-    void shouldFailIfAssignmentAlreadyExists() {
+    void shouldFailIfSubscriptionAlreadyExists() {
         UUID playerId = UUID.randomUUID();
         Player player = PlayerGenerator.player().id(playerId).build();
         when(playerRepository.findById(playerId)).thenReturn(Optional.of(player));
@@ -74,9 +74,9 @@ class AssignPaymentToPlayerUseCaseTest {
         Payment payment = PaymentGenerator.payment().id(paymentId).build();
         when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
 
-        when(playerPaymentAssignmentRepository.existsByPlayerIdAndPaymentId(playerId, paymentId)).thenReturn(true);
+        when(subscriptionRepository.existsByPlayerIdAndPaymentId(playerId, paymentId)).thenReturn(true);
 
-        assertThatThrownBy(() -> assignPaymentToPlayerUseCase.assignPaymentToPlayer(playerId, paymentId))
-                .isInstanceOf(AssignmentAlreadyExistsException.class);
+        assertThatThrownBy(() -> subscribePlayerToPaymentUseCase.subscribe(playerId, paymentId, null))
+                .isInstanceOf(SubscriptionAlreadyExistsException.class);
     }
 }

@@ -54,14 +54,19 @@ CREATE TABLE payment
     CONSTRAINT uq_player_code UNIQUE (code)
 );
 
-CREATE TABLE player_payment_assignment
+CREATE TABLE subscription
 (
-    id         UUID PRIMARY KEY,
-    player_id  UUID NOT NULL,
-    payment_id UUID NOT NULL,
-    CONSTRAINT uq_player_payment UNIQUE (player_id, payment_id),
-    CONSTRAINT fk_assignment_player FOREIGN KEY (player_id) REFERENCES player (id) ON DELETE CASCADE,
-    CONSTRAINT fk_assignment_payment FOREIGN KEY (payment_id) REFERENCES payment (id) ON DELETE CASCADE
+    id                UUID PRIMARY KEY,
+    player_id         UUID        NOT NULL,
+    payment_id        UUID        NOT NULL,
+    status            VARCHAR(50) NOT NULL DEFAULT 'ACTIVE',
+    start_date        DATE,
+    end_date          DATE,
+    next_billing_date DATE,
+    created_at        TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at        TIMESTAMP,
+    CONSTRAINT fk_subscription_player FOREIGN KEY (player_id) REFERENCES player (id) ON DELETE CASCADE,
+    CONSTRAINT fk_subscription_payment FOREIGN KEY (payment_id) REFERENCES payment (id) ON DELETE CASCADE
 );
 
 CREATE TABLE receipt
@@ -83,8 +88,14 @@ CREATE TABLE receipt
 );
 
 --rollback DROP TABLE receipt;
---rollback DROP TABLE player_payment_assignment;
+--rollback DROP TABLE subscription;
 --rollback DROP TABLE payment;
 --rollback DROP TABLE player;
 --rollback DROP TABLE user_verification;
 --rollback DROP TABLE users;
+
+--changeset admartnav:0001-subscription-active-unique dbms:postgresql
+CREATE UNIQUE INDEX uq_subscription_active_player_payment
+    ON subscription (player_id, payment_id) WHERE status = 'ACTIVE';
+
+--rollback DROP INDEX uq_subscription_active_player_payment;

@@ -1,11 +1,11 @@
 package com.manager.payments.application.port.in.receipts;
 
-import com.manager.payments.application.port.out.PlayerPaymentAssignmentRepository;
+import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.application.port.out.ReceiptRepository;
 import com.manager.payments.generator.PaymentGenerator;
 import com.manager.payments.generator.PlayerGenerator;
 import com.manager.payments.generator.ReceiptGenerator;
-import com.manager.payments.model.assignments.PlayerPaymentAssignment;
+import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.players.Player;
 import com.manager.payments.model.receipts.Receipt;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.*;
 class IssueNewReceiptsUseCaseTest {
 
     @MockitoBean
-    private PlayerPaymentAssignmentRepository playerPaymentAssignmentRepository;
+    private SubscriptionRepository subscriptionRepository;
 
     @MockitoBean
     private ReceiptRepository receiptRepository;
@@ -54,12 +54,12 @@ class IssueNewReceiptsUseCaseTest {
                 .endDate(LocalDate.of(2026, 6, 30))
                 .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
                 .build();
-        PlayerPaymentAssignment assignment = PlayerPaymentAssignment.builder()
+        Subscription subscription = Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build();
 
-        when(playerPaymentAssignmentRepository.findAllForBilling(any())).thenReturn(List.of(assignment));
+        when(subscriptionRepository.findAllForBilling(any())).thenReturn(List.of(subscription));
         when(receiptRepository.existsByPlayerPaymentAndPeriod(any())).thenReturn(false);
 
         issueNewReceiptsUseCase.issueNewReceipts(today);
@@ -89,12 +89,12 @@ class IssueNewReceiptsUseCaseTest {
                 .endDate(LocalDate.of(2026, 6, 30))
                 .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
                 .build();
-        PlayerPaymentAssignment assignment = PlayerPaymentAssignment.builder()
+        Subscription subscription = Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build();
 
-        when(playerPaymentAssignmentRepository.findAllForBilling(any())).thenReturn(List.of(assignment));
+        when(subscriptionRepository.findAllForBilling(any())).thenReturn(List.of(subscription));
         when(receiptRepository.existsByPlayerPaymentAndPeriod(any())).thenReturn(false);
 
         issueNewReceiptsUseCase.issueNewReceipts(today);
@@ -124,12 +124,12 @@ class IssueNewReceiptsUseCaseTest {
                 .endDate(LocalDate.of(2026, 6, 30))
                 .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
                 .build();
-        PlayerPaymentAssignment assignment = PlayerPaymentAssignment.builder()
+        Subscription subscription = Subscription.builder()
                 .player(player)
                 .payment(payment)
                 .build();
 
-        when(playerPaymentAssignmentRepository.findAllForBilling(any())).thenReturn(List.of(assignment));
+        when(subscriptionRepository.findAllForBilling(any())).thenReturn(List.of(subscription));
         when(receiptRepository.existsByPlayerPaymentAndPeriod(any())).thenReturn(true);
 
         issueNewReceiptsUseCase.issueNewReceipts(today);

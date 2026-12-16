@@ -43,7 +43,7 @@ public interface PaymentJpaRepository extends JpaRepository<PaymentJpaEntity, UU
             where p.status != 'EXPIRED'
               and not exists (
                   select 1
-                  from PlayerPaymentAssignmentJpaEntity a
+                  from SubscriptionJpaEntity a
                   where a.payment = p
                     and a.player.id = :playerId
               )

@@ -1,4 +1,4 @@
-package com.manager.payments.adapter.out.persistence.assignments;
+package com.manager.payments.adapter.out.persistence.subscriptions;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,7 +10,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-public interface PlayerPaymentAssignmentJpaRepository extends JpaRepository<PlayerPaymentAssignmentJpaEntity, UUID> {
+public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionJpaEntity, UUID> {
 
     boolean existsByPlayer_IdAndPayment_Id(UUID playerId, UUID paymentId);
 
@@ -18,7 +18,7 @@ public interface PlayerPaymentAssignmentJpaRepository extends JpaRepository<Play
 
     @Query("""
                 select a
-                from PlayerPaymentAssignmentJpaEntity a
+                from SubscriptionJpaEntity a
                 where a.player.status = 'ENABLED'
                   and a.payment.status = 'ACTIVE'
                   and (
@@ -26,7 +26,7 @@ public interface PlayerPaymentAssignmentJpaRepository extends JpaRepository<Play
                         or a.payment.periodicity = 'ONCE'
                       )
             """)
-    List<PlayerPaymentAssignmentJpaEntity> findAllForBilling(@Param("currentDate") LocalDate currentDate);
+    List<SubscriptionJpaEntity> findAllForBilling(@Param("currentDate") LocalDate currentDate);
 
-    Page<PlayerPaymentAssignmentJpaEntity> findAllByPlayer_Id(UUID playerId, Pageable pageable);
+    Page<SubscriptionJpaEntity> findAllByPlayer_Id(UUID playerId, Pageable pageable);
 }
