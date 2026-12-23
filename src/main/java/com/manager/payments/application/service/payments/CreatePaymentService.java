@@ -10,8 +10,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 
 @Service
 @Transactional
@@ -19,6 +21,7 @@ import java.math.RoundingMode;
 public class CreatePaymentService implements CreatePaymentUseCase {
 
     private final PaymentRepository paymentRepository;
+    private final Clock clock;
 
     @Override
     public Payment createPayment(CreatePaymentRequestDTO requestDTO) {
@@ -28,7 +31,7 @@ public class CreatePaymentService implements CreatePaymentUseCase {
         Payment newPayment = PaymentFactory.build(requestDTO.code(),
                 BigDecimal.valueOf(requestDTO.amount()).setScale(2, RoundingMode.HALF_UP),
                 requestDTO.name(), requestDTO.description(), requestDTO.startDate(), requestDTO.endDate(),
-                requestDTO.periodicity());
+                requestDTO.periodicity(), LocalDate.now(clock));
 
         return paymentRepository.save(newPayment);
     }

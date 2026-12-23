@@ -15,12 +15,12 @@ public record Receipt(UUID id, String code, BigDecimal amount, LocalDate issuedD
                       LocalDate expiryDate, LocalDate periodStartDate, LocalDate periodEndDate, ReceiptStatus status,
                       Player player, Payment payment, LocalDateTime updatedAt, LocalDateTime createdAt) {
 
-    public Receipt update(BigDecimal newAmount, LocalDate newExpiryDate, ReceiptStatus newStatus) {
+    public Receipt update(BigDecimal newAmount, LocalDate newExpiryDate, ReceiptStatus newStatus, LocalDate currentDate) {
         LocalDate paymentDate;
         if (!newStatus.equals(ReceiptStatus.PAID)) {
             paymentDate = null;
         } else {
-            paymentDate = status().equals(ReceiptStatus.PAID) ? paymentDate() : LocalDate.now();
+            paymentDate = status().equals(ReceiptStatus.PAID) ? paymentDate() : currentDate;
         }
 
         if (newAmount.compareTo(BigDecimal.ZERO) < 0) {

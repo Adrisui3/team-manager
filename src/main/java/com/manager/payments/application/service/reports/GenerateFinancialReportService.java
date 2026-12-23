@@ -10,6 +10,7 @@ import com.manager.payments.model.reports.FinancialReport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -23,6 +24,7 @@ import java.util.stream.Collectors;
 public class GenerateFinancialReportService implements GetFinancialReportUseCase {
 
     private final ReceiptRepository receiptRepository;
+    private final Clock clock;
 
     @Override
     public FinancialReport generateReport(LocalDate startDate, LocalDate endDate) {
@@ -43,7 +45,7 @@ public class GenerateFinancialReportService implements GetFinancialReportUseCase
         double averageDaysToPay = paidReceipts.stream()
                 .mapToLong(receipt -> ChronoUnit.DAYS.between(receipt.issuedDate(), receipt.paymentDate())).average().orElse(0.0);
 
-        LocalDate currentDate = LocalDate.now();
+        LocalDate currentDate = LocalDate.now(clock);
         double averageDaysDelay =
                 receipts.stream().filter(receipt -> receipt.status() == ReceiptStatus.OVERDUE)
                         .mapToLong(receipt -> ChronoUnit.DAYS.between(receipt.expiryDate(), currentDate)).average().orElse(0.0);

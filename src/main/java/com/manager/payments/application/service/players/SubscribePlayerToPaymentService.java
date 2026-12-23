@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -32,6 +33,7 @@ public class SubscribePlayerToPaymentService implements SubscribePlayerToPayment
     private final PaymentRepository paymentRepository;
     private final PlayerRepository playerRepository;
     private final ReceiptRepository receiptRepository;
+    private final Clock clock;
 
     @Override
     public Subscription subscribe(UUID playerId, UUID paymentId, @Nullable LocalDate endDate) {
@@ -42,7 +44,7 @@ public class SubscribePlayerToPaymentService implements SubscribePlayerToPayment
             throw new SubscriptionAlreadyExistsException(playerId, paymentId);
         }
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         Subscription subscription = SubscriptionFactory.build(player, payment, today, endDate);
 
         if (!subscription.startDate().isAfter(today)) {

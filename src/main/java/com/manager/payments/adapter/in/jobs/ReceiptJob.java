@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 @Component
@@ -12,10 +13,11 @@ import java.time.LocalDate;
 public class ReceiptJob {
 
     private final ProcessOverdueReceiptsUseCase processOverdueReceiptsUseCase;
+    private final Clock clock;
 
-    @Scheduled(cron = "${scheduled-jobs.receipts.cron}")
+    @Scheduled(cron = "${scheduled-jobs.receipts.cron}", zone = "${app.time-zone}")
     public void updateOverdueReceipts() {
-        LocalDate now = LocalDate.now();
+        LocalDate now = LocalDate.now(clock);
         processOverdueReceiptsUseCase.processOverdueReceipts(now);
     }
 }

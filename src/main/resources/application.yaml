@@ -16,6 +16,9 @@ security:
     secret-key: ${JWT_SECRET_KEY}
     expiration-time: 3600000
 
+app:
+  time-zone: Europe/Madrid
+
 scheduled-jobs:
   billing:
     cron: "*/30 * * * * *"

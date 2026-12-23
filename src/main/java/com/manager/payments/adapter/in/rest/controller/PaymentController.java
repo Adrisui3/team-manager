@@ -29,6 +29,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Clock;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -45,6 +46,7 @@ public class PaymentController {
     private final PaymentMapper paymentMapper;
     private final FindPaymentUseCase findPaymentUseCase;
     private final DeletePaymentUseCase deletePaymentUseCase;
+    private final Clock clock;
 
     @Operation(summary = "Get all payments", description = "Support pagination via Spring Data's pagination")
     @ApiResponses(value = {
@@ -134,7 +136,7 @@ public class PaymentController {
     @PutMapping("/{paymentId}")
     public ResponseEntity<ResponseDto<PaymentDto>> updatePayment(@PathVariable("paymentId") UUID paymentId,
                                                                  @Valid @RequestBody UpdatePaymentRequestDTO requestDTO) {
-        LocalDate currentDate = LocalDate.now();
+        LocalDate currentDate = LocalDate.now(clock);
         Payment updatedPayment = updatePaymentUseCase.updatePayment(paymentId, requestDTO, currentDate);
         return ResponseEntity.ok(new ResponseDto<>(paymentMapper.toPaymentDto(updatedPayment)));
     }

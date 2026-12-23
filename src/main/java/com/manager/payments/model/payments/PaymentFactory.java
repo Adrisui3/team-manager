@@ -16,7 +16,8 @@ public class PaymentFactory {
     }
 
     public static Payment build(String code, BigDecimal amount, String name, String description,
-                                @Nullable LocalDate startDate, @Nullable LocalDate endDate, Periodicity periodicity) {
+                                @Nullable LocalDate startDate, @Nullable LocalDate endDate, Periodicity periodicity,
+                                LocalDate currentDate) {
         return switch (periodicity) {
             case ONCE -> {
                 if (startDate != null || endDate != null) {
@@ -37,8 +38,7 @@ public class PaymentFactory {
                     throw new PeriodicPaymentWithoutIntervalException();
                 }
 
-                LocalDate now = LocalDate.now();
-                validateInterval(startDate, endDate, now);
+                validateInterval(startDate, endDate, currentDate);
                 yield Payment.builder()
                         .amount(amount.setScale(2, RoundingMode.HALF_UP))
                         .code(code)

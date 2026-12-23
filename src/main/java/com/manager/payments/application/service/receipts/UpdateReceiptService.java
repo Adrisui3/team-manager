@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
@@ -17,11 +19,12 @@ import java.util.UUID;
 public class UpdateReceiptService implements UpdateReceiptUseCase {
 
     private final ReceiptRepository repository;
+    private final Clock clock;
 
     @Override
     public Receipt update(UUID receiptId, UpdateReceiptRequestDTO request) {
         Receipt receipt = repository.findById(receiptId).orElseThrow(() -> new ReceiptNotFoundException(receiptId));
-        Receipt updatedReceipt = receipt.update(request.amount(), request.expiryDate(), request.status());
+        Receipt updatedReceipt = receipt.update(request.amount(), request.expiryDate(), request.status(), LocalDate.now(clock));
 
         return repository.save(updatedReceipt);
     }
