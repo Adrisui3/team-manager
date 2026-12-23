@@ -6,7 +6,7 @@ email:
 
 scheduled-jobs:
   billing:
-    cron: "0 0/30 * * * *"
+    cron: "0 0 0 * * *"
 
   payments:
     cron: "0 0 0 * * *"
