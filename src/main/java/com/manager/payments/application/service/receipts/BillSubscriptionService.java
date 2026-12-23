@@ -19,14 +19,14 @@ public class BillSubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final ReceiptRepository receiptRepository;
 
-    public Receipt bill(Subscription subscription) {
+    public Receipt bill(Subscription subscription, LocalDate currentDate) {
         LocalDate billingDate = subscription.nextBillingDate();
         Subscription updatedSubscription = subscription.progressNextBillingDate(billingDate);
         subscriptionRepository.save(updatedSubscription);
 
         Receipt receipt = billingDate.equals(subscription.startDate())
-                ? ReceiptFactory.buildFromCurrentDate(updatedSubscription, billingDate)
-                : ReceiptFactory.buildFromPeriodStart(updatedSubscription, billingDate);
+                ? ReceiptFactory.buildFromCurrentDate(updatedSubscription, billingDate, currentDate)
+                : ReceiptFactory.buildFromPeriodStart(updatedSubscription, billingDate, currentDate);
         return receiptRepository.save(receipt);
     }
 }

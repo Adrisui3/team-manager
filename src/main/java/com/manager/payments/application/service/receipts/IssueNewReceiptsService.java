@@ -26,7 +26,7 @@ public class IssueNewReceiptsService implements IssueNewReceiptsUseCase {
         int failed = 0;
         for (Subscription subscription : subscriptions) {
             try {
-                Receipt receipt = billSubscriptionService.bill(subscription);
+                Receipt receipt = billSubscriptionService.bill(subscription, currentDate);
                 log.info("Generated receipt {} for player {} under subscription {}", receipt.id(),
                         subscription.player().id(), subscription.id());
                 issued++;

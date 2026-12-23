@@ -20,24 +20,25 @@ public class ReceiptFactory {
     private ReceiptFactory() {
     }
 
-    public static Receipt buildFromPeriodStart(Subscription subscription, LocalDate currentDate){
-        LocalDate periodStart = BillingCycleCalculator.periodStart(subscription.payment(), currentDate);
-        return buildForProratedRecurrentPayment(subscription, periodStart, periodStart);
+    public static Receipt buildFromPeriodStart(Subscription subscription, LocalDate billingDate, LocalDate issuedDate){
+        LocalDate periodStart = BillingCycleCalculator.periodStart(subscription.payment(), billingDate);
+        return buildForProratedRecurrentPayment(subscription, periodStart, periodStart, issuedDate);
     }
 
-    public static Receipt buildFromCurrentDate(Subscription subscription, LocalDate currentDate){
-        LocalDate periodStart = BillingCycleCalculator.periodStart(subscription.payment(), currentDate);
-        return buildForProratedRecurrentPayment(subscription, periodStart, currentDate);
+    public static Receipt buildFromCurrentDate(Subscription subscription, LocalDate firstBilledDay, LocalDate issuedDate){
+        LocalDate periodStart = BillingCycleCalculator.periodStart(subscription.payment(), firstBilledDay);
+        return buildForProratedRecurrentPayment(subscription, periodStart, firstBilledDay, issuedDate);
     }
 
-    private static Receipt buildForProratedRecurrentPayment(Subscription subscription, @Nullable LocalDate periodStart, LocalDate currentDate) {
+    private static Receipt buildForProratedRecurrentPayment(Subscription subscription, @Nullable LocalDate periodStart,
+                                                            LocalDate firstBilledDay, LocalDate issuedDate) {
         LocalDate periodEnd = subscription.payment().periodicity() == Periodicity.ONCE ? null :
                 subscription.nextBillingDate().minusDays(1);
         return Receipt.builder()
                 .code(buildCode(subscription.player().personalId(), subscription.payment().code(), periodStart))
-                .amount(prorateAmount(subscription, currentDate, periodStart, periodEnd))
-                .issuedDate(currentDate)
-                .expiryDate(currentDate.plusDays(RECEIPT_EXPIRATION_DAYS))
+                .amount(prorateAmount(subscription, firstBilledDay, periodStart, periodEnd))
+                .issuedDate(issuedDate)
+                .expiryDate(issuedDate.plusDays(RECEIPT_EXPIRATION_DAYS))
                 .periodStartDate(periodStart)
                 .periodEndDate(periodEnd)
                 .status(ReceiptStatus.PENDING)
@@ -46,7 +47,7 @@ public class ReceiptFactory {
                 .build();
     }
 
-    private static BigDecimal prorateAmount(Subscription subscription, LocalDate currentDate,
+    private static BigDecimal prorateAmount(Subscription subscription, LocalDate firstBilledDay,
                                             LocalDate periodStart, LocalDate periodEnd) {
         if (subscription.payment().periodicity() == Periodicity.ONCE){
             return subscription.payment().amount();
@@ -55,7 +56,7 @@ public class ReceiptFactory {
         Payment payment = subscription.payment();
         LocalDate lastBilledDay = subscription.endDate().isBefore(periodEnd) ? subscription.endDate() : periodEnd;
 
-        long billedDays = ChronoUnit.DAYS.between(currentDate, lastBilledDay) + 1;
+        long billedDays = ChronoUnit.DAYS.between(firstBilledDay, lastBilledDay) + 1;
         long daysInPeriod = ChronoUnit.DAYS.between(periodStart, periodEnd) + 1;
         return payment.amount().multiply(BigDecimal.valueOf(billedDays))
                 .divide(BigDecimal.valueOf(daysInPeriod), 2, RoundingMode.HALF_UP);

@@ -48,7 +48,7 @@ public class SubscribePlayerToPaymentService implements SubscribePlayerToPayment
         Subscription subscription = SubscriptionFactory.build(player, payment, today, endDate);
 
         if (!subscription.startDate().isAfter(today)) {
-            Receipt receipt = ReceiptFactory.buildFromCurrentDate(subscription, today);
+            Receipt receipt = ReceiptFactory.buildFromCurrentDate(subscription, today, today);
             if (!receiptRepository.existsByCode(receipt.code())){
                 receiptRepository.save(receipt);
             }
