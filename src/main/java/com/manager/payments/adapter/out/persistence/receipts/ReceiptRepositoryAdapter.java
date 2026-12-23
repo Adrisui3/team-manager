@@ -3,6 +3,7 @@ package com.manager.payments.adapter.out.persistence.receipts;
 import com.manager.payments.application.port.out.ReceiptRepository;
 import com.manager.payments.model.receipts.Receipt;
 import com.manager.payments.model.receipts.ReceiptStatus;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
@@ -13,20 +14,21 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
+@RequiredArgsConstructor
 public class ReceiptRepositoryAdapter implements ReceiptRepository {
 
     private final ReceiptJpaRepository repository;
     private final ReceiptMapper mapper;
 
-    public ReceiptRepositoryAdapter(ReceiptJpaRepository repository, ReceiptMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
-
     @Override
     public Optional<Receipt> findById(UUID id) {
         Optional<ReceiptJpaEntity> receiptJpaEntity = repository.findById(id);
         return receiptJpaEntity.map(mapper::toReceipt);
+    }
+
+    @Override
+    public boolean existsByCode(String code) {
+        return repository.existsByCode(code);
     }
 
     @Override
@@ -55,11 +57,6 @@ public class ReceiptRepositoryAdapter implements ReceiptRepository {
     public boolean existsByPlayerPaymentAndPeriod(Receipt receipt) {
         return repository.existsByPlayer_IdAndPayment_IdAndPeriodStartDateAndPeriodEndDate(receipt.player().id(),
                 receipt.payment().id(), receipt.periodStartDate(), receipt.periodEndDate());
-    }
-
-    @Override
-    public boolean existsByPlayerAndPayment(Receipt receipt) {
-        return repository.existsByPlayer_IdAndPayment_Id(receipt.player().id(), receipt.payment().id());
     }
 
     @Override

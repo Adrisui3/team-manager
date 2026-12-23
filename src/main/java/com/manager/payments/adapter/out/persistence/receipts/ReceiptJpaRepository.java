@@ -21,10 +21,10 @@ public interface ReceiptJpaRepository extends JpaRepository<ReceiptJpaEntity, UU
             """)
     List<ReceiptJpaEntity> findAllExpired(@Param("date") LocalDate date);
 
+    boolean existsByCode(String code);
+
     boolean existsByPlayer_IdAndPayment_IdAndPeriodStartDateAndPeriodEndDate(UUID playerId, UUID paymentId,
                                                                              LocalDate startDate, LocalDate endDate);
-
-    boolean existsByPlayer_IdAndPayment_Id(UUID playerId, UUID paymentId);
 
     Page<ReceiptJpaEntity> findAllByPlayer_Id(UUID playerId, Pageable pageable);
 

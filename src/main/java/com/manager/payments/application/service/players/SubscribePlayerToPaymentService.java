@@ -2,8 +2,11 @@ package com.manager.payments.application.service.players;
 
 import com.manager.payments.application.port.in.players.SubscribePlayerToPaymentUseCase;
 import com.manager.payments.application.port.out.PaymentRepository;
+import com.manager.payments.application.port.out.ReceiptRepository;
 import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.application.port.out.PlayerRepository;
+import com.manager.payments.model.receipts.Receipt;
+import com.manager.payments.model.receipts.ReceiptFactory;
 import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.subscriptions.SubscriptionFactory;
 import com.manager.payments.model.exceptions.SubscriptionAlreadyExistsException;
@@ -28,17 +31,25 @@ public class SubscribePlayerToPaymentService implements SubscribePlayerToPayment
     private final SubscriptionRepository subscriptionRepository;
     private final PaymentRepository paymentRepository;
     private final PlayerRepository playerRepository;
+    private final ReceiptRepository receiptRepository;
 
     @Override
     public Subscription subscribe(UUID playerId, UUID paymentId, @Nullable LocalDate endDate) {
         Player player = playerRepository.findById(playerId).orElseThrow(() -> PlayerNotFoundException.byId(playerId));
         Payment payment =
                 paymentRepository.findById(paymentId).orElseThrow(() -> new PaymentNotFoundException(paymentId));
-        if (subscriptionRepository.existsByPlayerIdAndPaymentId(playerId, paymentId)) {
+        if (subscriptionRepository.existsActiveByPlayerIdAndPaymentId(playerId, paymentId)) {
             throw new SubscriptionAlreadyExistsException(playerId, paymentId);
         }
 
-        Subscription subscription = SubscriptionFactory.build(player, payment, endDate);
+        LocalDate startDate = LocalDate.now();
+        Subscription subscription = SubscriptionFactory.build(player, payment, startDate, endDate);
+
+        Receipt receipt = ReceiptFactory.buildFromCurrentDate(subscription, startDate);
+        if (!receiptRepository.existsByCode(receipt.code())){
+            receiptRepository.save(receipt);
+        }
+
         return subscriptionRepository.save(subscription);
     }
 
@@ -52,10 +63,8 @@ public class SubscribePlayerToPaymentService implements SubscribePlayerToPayment
             throw new PaymentNotFoundException(paymentId);
         }
 
-        if (!subscriptionRepository.existsByPlayerIdAndPaymentId(playerId, paymentId)) {
-            throw new SubscriptionNotFoundException(playerId, paymentId);
-        }
-
-        subscriptionRepository.deleteByPlayerIdAndPaymentId(playerId, paymentId);
+        Subscription subscription = subscriptionRepository.findActiveByPlayerIdAndPaymentId(playerId, paymentId)
+                .orElseThrow(() -> new SubscriptionNotFoundException(playerId, paymentId));
+        subscriptionRepository.save(subscription.cancel());
     }
 }

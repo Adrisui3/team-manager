@@ -3,6 +3,7 @@ package com.manager.payments.adapter.out.persistence.subscriptions;
 import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.payments.Payment;
+import com.manager.payments.model.subscriptions.SubscriptionStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -30,8 +32,8 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
     }
 
     @Override
-    public boolean existsByPlayerIdAndPaymentId(UUID playerId, UUID paymentId) {
-        return repository.existsByPlayer_IdAndPayment_Id(playerId, paymentId);
+    public boolean existsActiveByPlayerIdAndPaymentId(UUID playerId, UUID paymentId) {
+        return repository.existsByPlayer_IdAndPayment_IdAndStatus(playerId, paymentId, SubscriptionStatus.ACTIVE);
     }
 
     @Override
@@ -41,8 +43,19 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
     }
 
     @Override
-    public void deleteByPlayerIdAndPaymentId(UUID playerId, UUID paymentId) {
-        repository.deleteByPlayer_IdAndPayment_Id(playerId, paymentId);
+    public Optional<Subscription> findActiveByPlayerIdAndPaymentId(UUID playerId, UUID paymentId) {
+        return repository.findByPlayer_IdAndPayment_IdAndStatus(playerId, paymentId, SubscriptionStatus.ACTIVE)
+                .map(mapper::toSubscription);
+    }
+
+    @Override
+    public List<Subscription> findAllActiveByPlayerId(UUID playerId) {
+        return repository.findAllByPlayer_IdAndStatus(playerId, SubscriptionStatus.ACTIVE).stream().map(mapper::toSubscription).toList();
+    }
+
+    @Override
+    public List<Subscription> findAllActiveByPaymentId(UUID paymentId) {
+        return repository.findAllByPayment_IdAndStatus(paymentId, SubscriptionStatus.ACTIVE).stream().map(mapper::toSubscription).toList();
     }
 
     @Override

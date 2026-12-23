@@ -56,7 +56,7 @@ class SubscribePlayerToPaymentUseCaseTest {
         Payment payment = PaymentGenerator.payment().id(paymentId).build();
         when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
 
-        when(subscriptionRepository.existsByPlayerIdAndPaymentId(playerId, paymentId)).thenReturn(false);
+        when(subscriptionRepository.existsActiveByPlayerIdAndPaymentId(playerId, paymentId)).thenReturn(false);
         when(subscriptionRepository.save(any())).then(returnsFirstArg());
 
         subscribePlayerToPaymentUseCase.subscribe(playerId, paymentId, null);
@@ -74,7 +74,7 @@ class SubscribePlayerToPaymentUseCaseTest {
         Payment payment = PaymentGenerator.payment().id(paymentId).build();
         when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
 
-        when(subscriptionRepository.existsByPlayerIdAndPaymentId(playerId, paymentId)).thenReturn(true);
+        when(subscriptionRepository.existsActiveByPlayerIdAndPaymentId(playerId, paymentId)).thenReturn(true);
 
         assertThatThrownBy(() -> subscribePlayerToPaymentUseCase.subscribe(playerId, paymentId, null))
                 .isInstanceOf(SubscriptionAlreadyExistsException.class);

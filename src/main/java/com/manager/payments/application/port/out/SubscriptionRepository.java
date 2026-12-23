@@ -7,17 +7,22 @@ import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface SubscriptionRepository {
 
     Subscription save(Subscription subscription);
 
-    boolean existsByPlayerIdAndPaymentId(UUID playerId, UUID paymentId);
+    boolean existsActiveByPlayerIdAndPaymentId(UUID playerId, UUID paymentId);
 
     List<Subscription> findAllForBilling(LocalDate date);
 
-    void deleteByPlayerIdAndPaymentId(UUID playerId, UUID paymentId);
+    Optional<Subscription> findActiveByPlayerIdAndPaymentId(UUID playerId, UUID paymentId);
+
+    List<Subscription> findAllActiveByPlayerId(UUID playerId);
+
+    List<Subscription> findAllActiveByPaymentId(UUID paymentId);
 
     Page<Payment> findAllPaymentsByPlayerId(UUID playerId, Pageable pageable);
 }

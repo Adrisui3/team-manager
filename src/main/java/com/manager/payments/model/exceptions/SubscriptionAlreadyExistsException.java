@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public class SubscriptionAlreadyExistsException extends GenericException {
     public SubscriptionAlreadyExistsException(UUID playerId, UUID paymentId) {
-        super("A subscription already exists between player " + playerId + " and payment " + paymentId,
+        super("An active subscription already exists between player " + playerId + " and payment " + paymentId,
                 ErrorCode.ALREADY_EXISTS);
     }
 }

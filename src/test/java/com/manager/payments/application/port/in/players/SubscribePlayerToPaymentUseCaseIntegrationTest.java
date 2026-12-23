@@ -49,7 +49,7 @@ class SubscribePlayerToPaymentUseCaseIntegrationTest {
 
         subscribePlayerToPaymentUseCase.subscribe(player.id(), payment.id(), null);
 
-        assertThat(subscriptionRepository.existsByPlayerIdAndPaymentId(player.id(), payment.id())).isTrue();
+        assertThat(subscriptionRepository.existsActiveByPlayerIdAndPaymentId(player.id(), payment.id())).isTrue();
     }
 
     @Test

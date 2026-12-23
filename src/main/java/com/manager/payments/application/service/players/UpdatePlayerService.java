@@ -3,12 +3,16 @@ package com.manager.payments.application.service.players;
 import com.manager.payments.adapter.in.rest.dto.request.UpdatePlayerRequestDTO;
 import com.manager.payments.application.port.in.players.UpdatePlayerUseCase;
 import com.manager.payments.application.port.out.PlayerRepository;
+import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.model.exceptions.PlayerNotFoundException;
 import com.manager.payments.model.players.Player;
+import com.manager.payments.model.players.PlayerStatus;
+import com.manager.payments.model.subscriptions.Subscription;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -17,6 +21,7 @@ import java.util.UUID;
 public class UpdatePlayerService implements UpdatePlayerUseCase {
 
     private final PlayerRepository playerRepository;
+    private final SubscriptionRepository subscriptionRepository;
 
     @Override
     public Player updatePlayer(UUID playerId, UpdatePlayerRequestDTO request) {
@@ -35,6 +40,12 @@ public class UpdatePlayerService implements UpdatePlayerUseCase {
                 .status(request.status())
                 .gender(request.gender())
                 .build();
+
+        if (request.status() == PlayerStatus.DISABLED && player.status() == PlayerStatus.ENABLED){
+            subscriptionRepository.findAllActiveByPlayerId(playerId).forEach(subscription -> {
+                subscriptionRepository.save(subscription.cancel());
+            });
+        }
 
         return playerRepository.save(updatedPlayer);
     }

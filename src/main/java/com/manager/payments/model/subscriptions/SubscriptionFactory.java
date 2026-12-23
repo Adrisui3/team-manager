@@ -1,24 +1,24 @@
 package com.manager.payments.model.subscriptions;
 
-import com.manager.payments.model.billing.BillingCycle;
+import com.manager.payments.model.billing.BillingCycleCalculator;
 import com.manager.payments.model.exceptions.DisabledPlayerException;
 import com.manager.payments.model.exceptions.InvalidSubscriptionEndDateException;
 import com.manager.payments.model.exceptions.PaymentExpiredException;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.payments.PaymentStatus;
+import com.manager.payments.model.payments.Periodicity;
 import com.manager.payments.model.players.Player;
 import com.manager.payments.model.players.PlayerStatus;
 import jakarta.annotation.Nullable;
 
 import java.time.LocalDate;
-import java.util.Optional;
 
 public class SubscriptionFactory {
 
     private SubscriptionFactory() {
     }
 
-    public static Subscription build(Player player, Payment payment, @Nullable LocalDate endDate) {
+    public static Subscription build(Player player, Payment payment, LocalDate startDate, @Nullable LocalDate endDate) {
         if (player.status() == PlayerStatus.DISABLED) {
             throw new DisabledPlayerException();
         }
@@ -27,43 +27,42 @@ public class SubscriptionFactory {
             throw new PaymentExpiredException();
         }
 
-        LocalDate startDate = LocalDate.now();
-        validateEndDate(endDate, startDate, payment);
+        validateEndDate(startDate, endDate);
 
+        LocalDate effectiveEndDate = effectiveEndDate(payment, endDate);
+        LocalDate nextBillingDate = BillingCycleCalculator.nextBillingDate(payment, startDate);
+        SubscriptionStatus status = payment.periodicity() == Periodicity.ONCE || nextBillingDate.isAfter(effectiveEndDate)
+                ? SubscriptionStatus.ENDED : SubscriptionStatus.ACTIVE;
         return Subscription.builder()
                 .player(player)
                 .payment(payment)
-                .status(SubscriptionStatus.ACTIVE)
+                .status(status)
                 .startDate(startDate)
-                .endDate(endDate)
-                .nextBillingDate(nextBillingDate(payment, startDate, endDate))
+                .endDate(effectiveEndDate)
+                .nextBillingDate(nextBillingDate)
                 .build();
     }
 
     @Nullable
-    static LocalDate nextBillingDate(Payment payment, LocalDate startDate, @Nullable LocalDate endDate) {
-        Optional<BillingCycle> cycle = BillingCycle.of(payment);
-        if (cycle.isEmpty()) {
+    private static LocalDate effectiveEndDate(Payment payment, @Nullable LocalDate endDate) {
+        if (payment.periodicity() == Periodicity.ONCE) {
             return null;
         }
 
-        LocalDate nextBillingDate = payment.startDate().isAfter(startDate) ? payment.startDate() :
-                cycle.get().nextPeriodStart(startDate);
-        LocalDate lastBillableDate = endDate != null ? endDate : payment.endDate();
-        return lastBillableDate != null && nextBillingDate.isAfter(lastBillableDate) ? null : nextBillingDate;
+        if (endDate == null || endDate.isAfter(payment.endDate())) {
+            return payment.endDate();
+        }
+
+        return endDate;
     }
 
-    private static void validateEndDate(@Nullable LocalDate endDate, LocalDate startDate, Payment payment) {
+    private static void validateEndDate(LocalDate startDate, @Nullable LocalDate endDate) {
         if (endDate == null) {
             return;
         }
 
         if (endDate.isBefore(startDate)) {
             throw InvalidSubscriptionEndDateException.beforeStartDate(endDate, startDate);
-        }
-
-        if (payment.endDate() != null && endDate.isAfter(payment.endDate())) {
-            throw InvalidSubscriptionEndDateException.afterPaymentEndDate(endDate, payment.endDate());
         }
     }
 }

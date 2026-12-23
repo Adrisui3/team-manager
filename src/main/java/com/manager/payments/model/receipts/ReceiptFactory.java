@@ -1,7 +1,8 @@
 package com.manager.payments.model.receipts;
 
+import com.manager.payments.model.billing.BillingCycleCalculator;
+import com.manager.payments.model.payments.Periodicity;
 import com.manager.payments.model.subscriptions.Subscription;
-import com.manager.payments.model.billing.BillingPeriod;
 import com.manager.payments.model.payments.Payment;
 import jakarta.annotation.Nullable;
 
@@ -14,63 +15,54 @@ import java.time.temporal.ChronoUnit;
 public class ReceiptFactory {
 
     private static final int RECEIPT_EXPIRATION_DAYS = 15;
+    private static final DateTimeFormatter PERIOD_FORMAT = DateTimeFormatter.ofPattern("MMuuuu");
 
     private ReceiptFactory() {
     }
 
-    public static Receipt buildForUniquePayment(Subscription subscription, LocalDate date) {
-        String code = buildReceiptCode(subscription, null);
+    public static Receipt buildFromPeriodStart(Subscription subscription, LocalDate currentDate){
+        LocalDate periodStart = BillingCycleCalculator.periodStart(subscription.payment(), currentDate);
+        return buildForProratedRecurrentPayment(subscription, periodStart, periodStart);
+    }
+
+    public static Receipt buildFromCurrentDate(Subscription subscription, LocalDate currentDate){
+        LocalDate periodStart = BillingCycleCalculator.periodStart(subscription.payment(), currentDate);
+        return buildForProratedRecurrentPayment(subscription, periodStart, currentDate);
+    }
+
+    private static Receipt buildForProratedRecurrentPayment(Subscription subscription, @Nullable LocalDate periodStart, LocalDate currentDate) {
+        LocalDate periodEnd = subscription.payment().periodicity() == Periodicity.ONCE ? null :
+                subscription.nextBillingDate().minusDays(1);
         return Receipt.builder()
-                .code(code)
-                .amount(subscription.payment().amount().setScale(2, RoundingMode.HALF_UP))
-                .issuedDate(date)
-                .expiryDate(date.plusDays(RECEIPT_EXPIRATION_DAYS))
+                .code(buildCode(subscription.player().personalId(), subscription.payment().code(), periodStart))
+                .amount(prorateAmount(subscription, currentDate, periodStart, periodEnd))
+                .issuedDate(currentDate)
+                .expiryDate(currentDate.plusDays(RECEIPT_EXPIRATION_DAYS))
+                .periodStartDate(periodStart)
+                .periodEndDate(periodEnd)
                 .status(ReceiptStatus.PENDING)
                 .player(subscription.player())
                 .payment(subscription.payment())
                 .build();
     }
 
-    public static Receipt buildForBillingPeriod(Subscription subscription,
-                                                BillingPeriod billingPeriod, LocalDate date) {
-        BigDecimal amount = computeReceiptAmount(subscription.payment(), billingPeriod, date);
-        String code = buildReceiptCode(subscription, billingPeriod);
-        return Receipt.builder()
-                .code(code)
-                .amount(amount.setScale(2, RoundingMode.HALF_UP))
-                .issuedDate(date)
-                .expiryDate(date.plusDays(RECEIPT_EXPIRATION_DAYS))
-                .periodStartDate(billingPeriod.start())
-                .periodEndDate(billingPeriod.end())
-                .status(ReceiptStatus.PENDING)
-                .player(subscription.player())
-                .payment(subscription.payment())
-                .build();
+    private static BigDecimal prorateAmount(Subscription subscription, LocalDate currentDate,
+                                            LocalDate periodStart, LocalDate periodEnd) {
+        if (subscription.payment().periodicity() == Periodicity.ONCE){
+            return subscription.payment().amount();
+        }
+
+        Payment payment = subscription.payment();
+        LocalDate lastBilledDay = subscription.endDate().isBefore(periodEnd) ? subscription.endDate() : periodEnd;
+
+        long billedDays = ChronoUnit.DAYS.between(currentDate, lastBilledDay) + 1;
+        long daysInPeriod = ChronoUnit.DAYS.between(periodStart, periodEnd) + 1;
+        return payment.amount().multiply(BigDecimal.valueOf(billedDays))
+                .divide(BigDecimal.valueOf(daysInPeriod), 2, RoundingMode.HALF_UP);
     }
 
-    private static BigDecimal computeReceiptAmount(Payment payment, BillingPeriod billingPeriod, LocalDate date) {
-        LocalDate billingEnd = payment.endDate().isBefore(billingPeriod.end()) ? payment.endDate() :
-                billingPeriod.end();
-
-        long daysUntilNext = ChronoUnit.DAYS.between(date, billingEnd) + 1;
-        long daysInPeriod = ChronoUnit.DAYS.between(billingPeriod.start(), billingPeriod.end()) + 1;
-        double remainderPercentage = (double) daysUntilNext / daysInPeriod;
-        return payment.amount().multiply(BigDecimal.valueOf(remainderPercentage));
-    }
-
-    private static String buildReceiptCode(Subscription subscription,
-                                           @Nullable BillingPeriod billingPeriod) {
-        String playerId = subscription.player().personalId();
-        String paymentCode = subscription.payment().code();
-        String code = String.join("-", playerId, paymentCode);
-
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMuuuu");
-        String dates = switch (subscription.payment().periodicity()) {
-            case MONTHLY -> billingPeriod.start().format(fmt);
-            case QUARTERLY -> String.join("-", billingPeriod.start().format(fmt), billingPeriod.end().format(fmt));
-            case ONCE -> "";
-        };
-
-        return dates.isEmpty() ? code : String.join("-", code, dates);
+    private static String buildCode(String playerPersonalId, String paymentCode, @Nullable LocalDate periodStart) {
+        String suffix = periodStart == null ? ReceiptCodeSuffix.generate() : periodStart.format(PERIOD_FORMAT);
+        return String.join("-", playerPersonalId, paymentCode, suffix);
     }
 }

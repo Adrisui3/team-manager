@@ -1,8 +1,10 @@
 package com.manager.payments.model.subscriptions;
 
+import com.manager.payments.model.billing.BillingCycleCalculator;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.players.Player;
 import lombok.Builder;
+import org.springframework.cglib.core.Local;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -12,4 +14,24 @@ import java.util.UUID;
 public record Subscription(UUID id, Player player, Payment payment, SubscriptionStatus status, LocalDate startDate,
                            LocalDate endDate, LocalDate nextBillingDate, LocalDateTime updatedAt,
                            LocalDateTime createdAt) {
+
+    public Subscription progressNextBillingDate(LocalDate currentDate){
+        LocalDate nextBillingDate = BillingCycleCalculator.nextBillingDate(payment, currentDate);
+        SubscriptionStatus newStatus = status;
+        if (nextBillingDate.isAfter(endDate)){
+            newStatus = SubscriptionStatus.ENDED;
+        }
+
+        return toBuilder()
+                .nextBillingDate(nextBillingDate)
+                .status(newStatus)
+                .build();
+    }
+
+    public Subscription cancel(){
+        return toBuilder()
+                .status(SubscriptionStatus.CANCELLED)
+                .build();
+    }
+
 }

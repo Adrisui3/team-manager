@@ -1,8 +1,6 @@
 package com.manager.payments.model.receipts;
 
 import com.manager.payments.model.subscriptions.Subscription;
-import com.manager.payments.model.billing.BillingPeriod;
-import com.manager.payments.model.billing.BillingPeriodFactory;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.payments.PaymentStatus;
 import com.manager.payments.model.payments.Periodicity;

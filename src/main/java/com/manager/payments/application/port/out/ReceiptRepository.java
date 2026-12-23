@@ -14,6 +14,8 @@ public interface ReceiptRepository {
 
     Optional<Receipt> findById(UUID id);
 
+    boolean existsByCode(String code);
+
     List<Receipt> findAllExpired(LocalDate date);
 
     Receipt save(Receipt receipt);
@@ -21,8 +23,6 @@ public interface ReceiptRepository {
     List<Receipt> saveAll(List<Receipt> receipts);
 
     boolean existsByPlayerPaymentAndPeriod(Receipt receipt);
-
-    boolean existsByPlayerAndPayment(Receipt receipt);
 
     boolean existsById(UUID id);
 
