@@ -24,6 +24,7 @@ public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionJpa
                 where s.status = 'ACTIVE'
                   and p.status = 'ENABLED'
                   and pm.status = 'ACTIVE'
+                  and s.startDate <= :currentDate
                   and s.nextBillingDate <= :currentDate
             """)
     List<SubscriptionJpaEntity> findAllForBilling(@Param("currentDate") LocalDate currentDate);

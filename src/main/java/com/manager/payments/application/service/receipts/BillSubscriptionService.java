@@ -24,7 +24,9 @@ public class BillSubscriptionService {
         Subscription updatedSubscription = subscription.progressNextBillingDate(billingDate);
         subscriptionRepository.save(updatedSubscription);
 
-        Receipt receipt = ReceiptFactory.buildFromPeriodStart(updatedSubscription, billingDate);
+        Receipt receipt = billingDate.equals(subscription.startDate())
+                ? ReceiptFactory.buildFromCurrentDate(updatedSubscription, billingDate)
+                : ReceiptFactory.buildFromPeriodStart(updatedSubscription, billingDate);
         return receiptRepository.save(receipt);
     }
 }

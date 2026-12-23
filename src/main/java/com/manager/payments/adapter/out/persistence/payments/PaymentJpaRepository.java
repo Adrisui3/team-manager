@@ -43,9 +43,10 @@ public interface PaymentJpaRepository extends JpaRepository<PaymentJpaEntity, UU
             where p.status = 'ACTIVE'
               and not exists (
                   select 1
-                  from SubscriptionJpaEntity a
-                  where a.payment = p
-                    and a.player.id = :playerId
+                  from SubscriptionJpaEntity s
+                  where s.payment = p
+                    and s.player.id = :playerId
+                    and s.status = 'ACTIVE'
               )
             """)
     Page<PaymentJpaEntity> findAllAvailableForPlayer(@Param("playerId") UUID playerId, Pageable pageable);

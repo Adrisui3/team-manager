@@ -42,12 +42,14 @@ public class SubscribePlayerToPaymentService implements SubscribePlayerToPayment
             throw new SubscriptionAlreadyExistsException(playerId, paymentId);
         }
 
-        LocalDate startDate = LocalDate.now();
-        Subscription subscription = SubscriptionFactory.build(player, payment, startDate, endDate);
+        LocalDate today = LocalDate.now();
+        Subscription subscription = SubscriptionFactory.build(player, payment, today, endDate);
 
-        Receipt receipt = ReceiptFactory.buildFromCurrentDate(subscription, startDate);
-        if (!receiptRepository.existsByCode(receipt.code())){
-            receiptRepository.save(receipt);
+        if (!subscription.startDate().isAfter(today)) {
+            Receipt receipt = ReceiptFactory.buildFromCurrentDate(subscription, today);
+            if (!receiptRepository.existsByCode(receipt.code())){
+                receiptRepository.save(receipt);
+            }
         }
 
         return subscriptionRepository.save(subscription);

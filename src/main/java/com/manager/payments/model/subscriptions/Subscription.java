@@ -15,8 +15,8 @@ public record Subscription(UUID id, Player player, Payment payment, Subscription
                            LocalDate endDate, LocalDate nextBillingDate, LocalDateTime updatedAt,
                            LocalDateTime createdAt) {
 
-    public Subscription progressNextBillingDate(LocalDate currentDate){
-        LocalDate nextBillingDate = BillingCycleCalculator.nextBillingDate(payment, currentDate);
+    public Subscription progressNextBillingDate(LocalDate billingDate){
+        LocalDate nextBillingDate = BillingCycleCalculator.nextBillingDate(payment, billingDate);
         SubscriptionStatus newStatus = status;
         if (nextBillingDate.isAfter(endDate)){
             newStatus = SubscriptionStatus.ENDED;

@@ -19,7 +19,7 @@ public class SubscriptionFactory {
     private SubscriptionFactory() {
     }
 
-    public static Subscription build(Player player, Payment payment, LocalDate startDate, @Nullable LocalDate endDate) {
+    public static Subscription build(Player player, Payment payment, LocalDate currentDate, @Nullable LocalDate endDate) {
         if (player.status() == PlayerStatus.DISABLED) {
             throw new DisabledPlayerException();
         }
@@ -32,10 +32,13 @@ public class SubscriptionFactory {
             throw new PaymentInactiveException();
         }
 
+        LocalDate startDate = startDate(payment, currentDate);
         validateEndDate(startDate, endDate);
 
         LocalDate effectiveEndDate = effectiveEndDate(payment, endDate);
-        LocalDate nextBillingDate = BillingCycleCalculator.nextBillingDate(payment, startDate);
+        LocalDate nextBillingDate = startDate.isAfter(currentDate)
+                ? startDate
+                : BillingCycleCalculator.nextBillingDate(payment, startDate);
         SubscriptionStatus status = payment.periodicity() == Periodicity.ONCE || nextBillingDate.isAfter(effectiveEndDate)
                 ? SubscriptionStatus.ENDED : SubscriptionStatus.ACTIVE;
         return Subscription.builder()
@@ -46,6 +49,14 @@ public class SubscriptionFactory {
                 .endDate(effectiveEndDate)
                 .nextBillingDate(nextBillingDate)
                 .build();
+    }
+
+    private static LocalDate startDate(Payment payment, LocalDate currentDate) {
+        if (payment.periodicity() != Periodicity.ONCE && payment.startDate().isAfter(currentDate)) {
+            return payment.startDate();
+        }
+
+        return currentDate;
     }
 
     @Nullable
