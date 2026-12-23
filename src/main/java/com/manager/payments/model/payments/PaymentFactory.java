@@ -39,7 +39,6 @@ public class PaymentFactory {
 
                 LocalDate now = LocalDate.now();
                 validateInterval(startDate, endDate, now);
-                PaymentStatus status = startDate.isAfter(now) ? PaymentStatus.INACTIVE : PaymentStatus.ACTIVE;
                 yield Payment.builder()
                         .amount(amount.setScale(2, RoundingMode.HALF_UP))
                         .code(code)
@@ -48,7 +47,7 @@ public class PaymentFactory {
                         .startDate(startDate)
                         .endDate(endDate)
                         .periodicity(periodicity)
-                        .status(status)
+                        .status(PaymentStatus.ACTIVE)
                         .build();
             }
         };

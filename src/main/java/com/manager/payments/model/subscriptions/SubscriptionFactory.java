@@ -4,6 +4,7 @@ import com.manager.payments.model.billing.BillingCycleCalculator;
 import com.manager.payments.model.exceptions.DisabledPlayerException;
 import com.manager.payments.model.exceptions.InvalidSubscriptionEndDateException;
 import com.manager.payments.model.exceptions.PaymentExpiredException;
+import com.manager.payments.model.exceptions.PaymentInactiveException;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.payments.PaymentStatus;
 import com.manager.payments.model.payments.Periodicity;
@@ -25,6 +26,10 @@ public class SubscriptionFactory {
 
         if (payment.status() == PaymentStatus.EXPIRED) {
             throw new PaymentExpiredException();
+        }
+
+        if (payment.status() == PaymentStatus.INACTIVE) {
+            throw new PaymentInactiveException();
         }
 
         validateEndDate(startDate, endDate);
