@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +24,7 @@ public class UpdatePlayerService implements UpdatePlayerUseCase {
 
     private final PlayerRepository playerRepository;
     private final SubscriptionRepository subscriptionRepository;
+    private final Clock clock;
 
     @Override
     public Player updatePlayer(UUID playerId, UpdatePlayerRequestDTO request) {
@@ -43,7 +46,7 @@ public class UpdatePlayerService implements UpdatePlayerUseCase {
 
         if (request.status() == PlayerStatus.DISABLED && player.status() == PlayerStatus.ENABLED){
             subscriptionRepository.findAllActiveByPlayerId(playerId).forEach(subscription -> {
-                subscriptionRepository.save(subscription.cancel());
+                subscriptionRepository.save(subscription.cancel(LocalDate.now(clock)));
             });
         }
 

@@ -30,7 +30,7 @@ public class UpdatePaymentService implements UpdatePaymentUseCase {
 
         if (request.status() == PaymentStatus.INACTIVE && payment.status() == PaymentStatus.ACTIVE){
             subscriptionRepository.findAllActiveByPaymentId(paymentId).forEach(subscription -> {
-                subscriptionRepository.save(subscription.cancel());
+                subscriptionRepository.save(subscription.cancel(currentDate));
             });
         }
 

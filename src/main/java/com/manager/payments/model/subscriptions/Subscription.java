@@ -28,9 +28,12 @@ public record Subscription(UUID id, Player player, Payment payment, Subscription
                 .build();
     }
 
-    public Subscription cancel(){
+    public Subscription cancel(LocalDate currentDate){
+        LocalDate cancelledOn = endDate != null && endDate.isBefore(currentDate) ? endDate : currentDate;
+        LocalDate newEndDate = cancelledOn.isBefore(startDate) ? startDate : cancelledOn;
         return toBuilder()
                 .status(SubscriptionStatus.CANCELLED)
+                .endDate(newEndDate)
                 .build();
     }
 

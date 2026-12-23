@@ -69,6 +69,6 @@ public class SubscribePlayerToPaymentService implements SubscribePlayerToPayment
 
         Subscription subscription = subscriptionRepository.findActiveByPlayerIdAndPaymentId(playerId, paymentId)
                 .orElseThrow(() -> new SubscriptionNotFoundException(playerId, paymentId));
-        subscriptionRepository.save(subscription.cancel());
+        subscriptionRepository.save(subscription.cancel(LocalDate.now(clock)));
     }
 }
