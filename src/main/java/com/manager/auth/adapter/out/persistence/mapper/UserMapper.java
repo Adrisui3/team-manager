@@ -36,6 +36,7 @@ public class UserMapper {
                 .createdAt(userJpaEntity.getCreatedAt())
                 .updatedAt(userJpaEntity.getUpdatedAt())
                 .players(mapList(userJpaEntity.getPlayers(), playerMapper::toPlayer))
+                .version(userJpaEntity.getVersion())
                 .build();
     }
 
@@ -45,6 +46,8 @@ public class UserMapper {
         }
 
         UserJpaEntity userJpaEntity = new UserJpaEntity();
+
+        userJpaEntity.setVersion(user.version());
         userJpaEntity.setId(user.id());
         userJpaEntity.setEmail(user.email());
         userJpaEntity.setPassword(user.password());

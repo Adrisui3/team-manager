@@ -20,6 +20,9 @@ public class SubscriptionJpaEntity {
     @GeneratedValue
     UUID id;
 
+    @Version
+    private Long version;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "player_id", nullable = false)
     private PlayerJpaEntity player;

@@ -17,6 +17,7 @@ public class UserVerificationMapper {
                 .expirationDate(userVerificationJpaEntity.getExpirationDate())
                 .verificationCode(userVerificationJpaEntity.getVerificationCode())
                 .userId(userVerificationJpaEntity.getUser() != null ? userVerificationJpaEntity.getUser().getId() : null)
+                .version(userVerificationJpaEntity.getVersion())
                 .build();
     }
 
@@ -26,6 +27,8 @@ public class UserVerificationMapper {
         }
 
         UserVerificationJpaEntity userVerificationJpaEntity = new UserVerificationJpaEntity();
+
+        userVerificationJpaEntity.setVersion(userVerification.version());
         userVerificationJpaEntity.setId(userVerification.id());
         userVerificationJpaEntity.setExpirationDate(userVerification.expirationDate());
         userVerificationJpaEntity.setVerificationCode(userVerification.verificationCode());

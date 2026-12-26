@@ -17,6 +17,9 @@ public class UserVerificationJpaEntity {
     @GeneratedValue
     private UUID id;
 
+    @Version
+    private Long version;
+
     @OneToOne
     @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, unique = true)
     private UserJpaEntity user;

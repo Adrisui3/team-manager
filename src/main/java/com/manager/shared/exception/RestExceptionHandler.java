@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.lang.NonNull;
@@ -33,7 +34,7 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ErrorResponse> handleGenericException(GenericException e) {
         HttpStatus httpStatus = switch (e.getStatus()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case ALREADY_EXISTS, DISABLED -> HttpStatus.CONFLICT;
+            case ALREADY_EXISTS, CONFLICT, DISABLED -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
             case EXPIRED -> HttpStatus.GONE;
             case UNAUTHORIZED, EXPIRED_TOKEN -> HttpStatus.UNAUTHORIZED;
@@ -140,6 +141,12 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(ErrorCode.FORBIDDEN, "Forbidden"));
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLocking(ObjectOptimisticLockingFailureException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(ErrorCode.CONFLICT, "The resource " +
+                "was modified by another request, please retry"));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

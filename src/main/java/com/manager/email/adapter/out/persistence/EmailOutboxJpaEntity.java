@@ -19,6 +19,9 @@ public class EmailOutboxJpaEntity {
     @GeneratedValue
     private UUID id;
 
+    @Version
+    private Long version;
+
     @Email
     @Column(nullable = false)
     private String toEmail;

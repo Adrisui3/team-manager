@@ -8,7 +8,7 @@ import java.util.Base64;
 import java.util.UUID;
 
 @Builder(toBuilder = true)
-public record UserVerification(UUID id, LocalDateTime expirationDate, String verificationCode, UUID userId) {
+public record UserVerification(UUID id, LocalDateTime expirationDate, String verificationCode, UUID userId, Long version) {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final int NUM_BYTES = 16;

@@ -4,6 +4,7 @@
 CREATE TABLE users
 (
     id          UUID PRIMARY KEY,
+    version           BIGINT       NOT NULL DEFAULT 0,
     email       VARCHAR(255) NOT NULL,
     password    VARCHAR(255),
     name    VARCHAR(255) NOT NULL,
@@ -17,6 +18,7 @@ CREATE TABLE users
 CREATE TABLE user_verification
 (
     id                UUID PRIMARY KEY,
+    version           BIGINT       NOT NULL DEFAULT 0,
     user_id           UUID         NOT NULL,
     expiration_date   TIMESTAMP WITHOUT TIME ZONE NOT NULL,
     verification_code VARCHAR(255) NOT NULL,
@@ -27,6 +29,7 @@ CREATE TABLE user_verification
 CREATE TABLE player
 (
     id           UUID PRIMARY KEY,
+    version           BIGINT       NOT NULL DEFAULT 0,
     personal_id  VARCHAR(255) NOT NULL,
     name         VARCHAR(255) NOT NULL,
     surname      VARCHAR(255) NOT NULL,
@@ -43,6 +46,7 @@ CREATE TABLE player
 CREATE TABLE payment
 (
     id          UUID PRIMARY KEY,
+    version           BIGINT       NOT NULL DEFAULT 0,
     code        VARCHAR(10)    NOT NULL,
     amount      DECIMAL(19, 2) NOT NULL,
     name       VARCHAR(255) NOT NULL,
@@ -57,6 +61,7 @@ CREATE TABLE payment
 CREATE TABLE subscription
 (
     id                UUID PRIMARY KEY,
+    version           BIGINT       NOT NULL DEFAULT 0,
     player_id         UUID        NOT NULL,
     payment_id        UUID        NOT NULL,
     status            VARCHAR(50) NOT NULL DEFAULT 'ACTIVE',
@@ -72,6 +77,7 @@ CREATE TABLE subscription
 CREATE TABLE receipt
 (
     id                UUID PRIMARY KEY,
+    version           BIGINT       NOT NULL DEFAULT 0,
     code              VARCHAR(255)   NOT NULL,
     amount            DECIMAL(12, 2) NOT NULL,
     issued_date       DATE           NOT NULL,

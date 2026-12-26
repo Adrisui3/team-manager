@@ -13,7 +13,7 @@ import java.util.UUID;
 @Builder(toBuilder = true)
 public record Subscription(UUID id, Player player, Payment payment, SubscriptionStatus status, LocalDate startDate,
                            LocalDate endDate, LocalDate nextBillingDate, LocalDateTime updatedAt,
-                           LocalDateTime createdAt) {
+                           LocalDateTime createdAt, Long version) {
 
     public Subscription progressNextBillingDate(LocalDate billingDate){
         LocalDate nextBillingDate = BillingCycleCalculator.nextBillingDate(payment, billingDate);

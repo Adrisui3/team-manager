@@ -24,6 +24,7 @@ public class PaymentMapper {
                 .status(paymentJpaEntity.getStatus())
                 .updatedAt(paymentJpaEntity.getUpdatedAt())
                 .createdAt(paymentJpaEntity.getCreatedAt())
+                .version(paymentJpaEntity.getVersion())
                 .build();
     }
 
@@ -51,6 +52,8 @@ public class PaymentMapper {
         }
 
         PaymentJpaEntity paymentJpaEntity = new PaymentJpaEntity();
+
+        paymentJpaEntity.setVersion(payment.version());
         paymentJpaEntity.setId(payment.id());
         paymentJpaEntity.setCode(payment.code());
         paymentJpaEntity.setAmount(payment.amount());

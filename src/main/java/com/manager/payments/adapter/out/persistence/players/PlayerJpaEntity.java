@@ -20,6 +20,9 @@ public class PlayerJpaEntity {
     @GeneratedValue
     private UUID id;
 
+    @Version
+    private Long version;
+
     @Column(unique = true, nullable = false)
     private String personalId;
 

@@ -19,6 +19,7 @@ public class EmailMapper {
                 .createdAt(entity.getCreatedAt())
                 .sentAt(entity.getSentAt())
                 .status(entity.getStatus())
+                .version(entity.getVersion())
                 .build();
     }
 
@@ -28,6 +29,8 @@ public class EmailMapper {
         }
 
         EmailOutboxJpaEntity entity = new EmailOutboxJpaEntity();
+
+        entity.setVersion(email.version());
         entity.setId(email.id());
         entity.setToEmail(email.toEmail());
         entity.setSubject(email.subject());

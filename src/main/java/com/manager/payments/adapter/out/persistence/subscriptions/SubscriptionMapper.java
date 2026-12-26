@@ -29,6 +29,7 @@ public class SubscriptionMapper {
                 .nextBillingDate(entity.getNextBillingDate())
                 .updatedAt(entity.getUpdatedAt())
                 .createdAt(entity.getCreatedAt())
+                .version(entity.getVersion())
                 .build();
     }
 
@@ -38,6 +39,8 @@ public class SubscriptionMapper {
         }
 
         SubscriptionJpaEntity entity = new SubscriptionJpaEntity();
+
+        entity.setVersion(subscription.version());
         entity.setId(subscription.id());
         entity.setPlayer(playerMapper.toPlayerJpaEntity(subscription.player()));
         entity.setPayment(paymentMapper.toPaymentJpaEntity(subscription.payment()));

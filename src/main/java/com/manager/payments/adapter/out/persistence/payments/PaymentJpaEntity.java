@@ -20,6 +20,9 @@ public class PaymentJpaEntity {
     @GeneratedValue
     private UUID id;
 
+    @Version
+    private Long version;
+
     @Column(unique = true, nullable = false, length = 10)
     private String code;
 

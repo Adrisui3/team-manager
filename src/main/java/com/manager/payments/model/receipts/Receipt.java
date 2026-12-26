@@ -13,7 +13,7 @@ import java.util.UUID;
 @Builder(toBuilder = true)
 public record Receipt(UUID id, String code, BigDecimal amount, LocalDate issuedDate, LocalDate paymentDate,
                       LocalDate expiryDate, LocalDate periodStartDate, LocalDate periodEndDate, ReceiptStatus status,
-                      Player player, Payment payment, LocalDateTime updatedAt, LocalDateTime createdAt) {
+                      Player player, Payment payment, LocalDateTime updatedAt, LocalDateTime createdAt, Long version) {
 
     public Receipt update(BigDecimal newAmount, LocalDate newExpiryDate, ReceiptStatus newStatus, LocalDate currentDate) {
         LocalDate paymentDate;

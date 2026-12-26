@@ -13,6 +13,7 @@ public record Email(
         String body,
         LocalDateTime createdAt,
         LocalDateTime sentAt,
-        EmailStatus status
+        EmailStatus status,
+        Long version
 ) {
 }

@@ -33,6 +33,7 @@ public class ReceiptMapper {
                 .payment(paymentMapper.toPayment(receiptJpaEntity.getPayment()))
                 .updatedAt(receiptJpaEntity.getUpdatedAt())
                 .createdAt(receiptJpaEntity.getCreatedAt())
+                .version(receiptJpaEntity.getVersion())
                 .build();
     }
 
@@ -42,6 +43,8 @@ public class ReceiptMapper {
         }
 
         ReceiptJpaEntity receiptJpaEntity = new ReceiptJpaEntity();
+
+        receiptJpaEntity.setVersion(receipt.version());
         receiptJpaEntity.setId(receipt.id());
         receiptJpaEntity.setCode(receipt.code());
         receiptJpaEntity.setAmount(receipt.amount());

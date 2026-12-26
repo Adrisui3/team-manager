@@ -28,6 +28,7 @@ public class PlayerMapper {
                 .updatedAt(playerJpaEntity.getUpdatedAt())
                 .createdAt(playerJpaEntity.getCreatedAt())
                 .userId(playerJpaEntity.getUserId())
+                .version(playerJpaEntity.getVersion())
                 .build();
     }
 
@@ -37,6 +38,8 @@ public class PlayerMapper {
         }
 
         PlayerJpaEntity playerJpaEntity = new PlayerJpaEntity();
+
+        playerJpaEntity.setVersion(player.version());
         playerJpaEntity.setId(player.id());
         playerJpaEntity.setPersonalId(player.personalId());
         playerJpaEntity.setName(player.name());
