@@ -1,13 +1,16 @@
 package com.manager.payments.model.subscriptions;
 
 import com.manager.payments.generator.SubscriptionGenerator;
+import com.manager.payments.model.exceptions.SubscriptionNotActiveException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SubscriptionTest {
 
@@ -54,6 +57,16 @@ class SubscriptionTest {
                 .status(SubscriptionStatus.CANCELLED)
                 .endDate(expectedEndDate)
                 .build());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = SubscriptionStatus.class, names = "ACTIVE", mode = EnumSource.Mode.EXCLUDE)
+    void shouldNotCancelSubscriptionsThatAreNotActive(SubscriptionStatus status) {
+        Subscription subscription = SubscriptionGenerator.subscription().status(status).build();
+
+        assertThatThrownBy(() -> subscription.cancel(LocalDate.of(2025, 12, 5)))
+                .isInstanceOf(SubscriptionNotActiveException.class)
+                .hasMessageContaining(status.name());
     }
 
     @Test

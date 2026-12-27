@@ -7,11 +7,9 @@ import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.application.service.subscriptions.SubscribePlayerToPaymentService;
 import com.manager.payments.generator.PaymentGenerator;
 import com.manager.payments.generator.PlayerGenerator;
-import com.manager.payments.generator.SubscriptionGenerator;
 import com.manager.payments.model.exceptions.PaymentNotFoundException;
 import com.manager.payments.model.exceptions.PlayerNotFoundException;
 import com.manager.payments.model.exceptions.SubscriptionAlreadyExistsException;
-import com.manager.payments.model.exceptions.SubscriptionNotFoundException;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.players.Player;
 import com.manager.payments.model.receipts.Receipt;
@@ -126,43 +124,19 @@ class SubscribePlayerToPaymentUseCaseTest {
     }
 
     @Test
-    void shouldCancelSubscriptionWhenUnsubscribing() {
-        Subscription subscription = SubscriptionGenerator.subscription().player(player).payment(payment).build();
-        when(playerRepository.existsById(player.id())).thenReturn(true);
-        when(paymentRepository.existsById(payment.id())).thenReturn(true);
-        when(subscriptionRepository.findActiveByPlayerIdAndPaymentId(player.id(), payment.id()))
-                .thenReturn(Optional.of(subscription));
-
-        subscribePlayerToPaymentUseCase.unsubscribe(player.id(), payment.id());
-
-        verify(subscriptionRepository).save(subscription.toBuilder()
-                .status(SubscriptionStatus.CANCELLED)
-                .endDate(TODAY)
-                .build());
-    }
-
-    @Test
-    void shouldFailToUnsubscribeWhenPlayerDoesNotExist() {
-        assertThatThrownBy(() -> subscribePlayerToPaymentUseCase.unsubscribe(player.id(), payment.id()))
+    void shouldFailToSubscribeWhenPlayerDoesNotExist() {
+        assertThatThrownBy(() -> subscribePlayerToPaymentUseCase.subscribe(player.id(), payment.id(), null))
                 .isInstanceOf(PlayerNotFoundException.class);
+        verifyNoInteractions(subscriptionRepository, receiptRepository);
     }
 
     @Test
-    void shouldFailToUnsubscribeWhenPaymentDoesNotExist() {
-        when(playerRepository.existsById(player.id())).thenReturn(true);
+    void shouldFailToSubscribeWhenPaymentDoesNotExist() {
+        when(playerRepository.findById(player.id())).thenReturn(Optional.of(player));
 
-        assertThatThrownBy(() -> subscribePlayerToPaymentUseCase.unsubscribe(player.id(), payment.id()))
+        assertThatThrownBy(() -> subscribePlayerToPaymentUseCase.subscribe(player.id(), payment.id(), null))
                 .isInstanceOf(PaymentNotFoundException.class);
-    }
-
-    @Test
-    void shouldFailToUnsubscribeWhenThereIsNoActiveSubscription() {
-        when(playerRepository.existsById(player.id())).thenReturn(true);
-        when(paymentRepository.existsById(payment.id())).thenReturn(true);
-
-        assertThatThrownBy(() -> subscribePlayerToPaymentUseCase.unsubscribe(player.id(), payment.id()))
-                .isInstanceOf(SubscriptionNotFoundException.class);
-        verify(subscriptionRepository, never()).save(any());
+        verifyNoInteractions(subscriptionRepository, receiptRepository);
     }
 
     private void givenPlayerAndPayment(Payment payment) {

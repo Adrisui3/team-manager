@@ -140,8 +140,8 @@ class SubscriptionRepositoryTest {
         Subscription active = save(player, payment, SubscriptionStatus.ACTIVE);
         flushAndClear();
 
-        assertThat(subscriptionRepository.findActiveByPlayerIdAndPaymentId(player.id(), payment.id()))
-                .hasValueSatisfying(found -> assertThat(found.id()).isEqualTo(active.id()));
+        assertThat(subscriptionRepository.findAllActiveByPlayerId(player.id()))
+                .extracting(Subscription::id).containsExactly(active.id());
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.manager.payments.adapter.in.rest.controller;
 import com.manager.payments.adapter.in.rest.dto.models.SubscriptionDto;
 import com.manager.payments.adapter.in.rest.dto.request.CreateSubscriptionRequestDTO;
 import com.manager.payments.adapter.out.persistence.subscriptions.SubscriptionMapper;
+import com.manager.payments.application.port.in.subscriptions.CancelSubscriptionUseCase;
 import com.manager.payments.application.port.in.subscriptions.FindSubscriptionUseCase;
 import com.manager.payments.application.port.in.subscriptions.SubscribePlayerToPaymentUseCase;
 import com.manager.payments.model.subscriptions.Subscription;
@@ -24,7 +25,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -39,6 +39,7 @@ public class SubscriptionController {
 
     private final SubscribePlayerToPaymentUseCase subscribePlayerToPaymentUseCase;
     private final FindSubscriptionUseCase findSubscriptionUseCase;
+    private final CancelSubscriptionUseCase cancelSubscriptionUseCase;
     private final SubscriptionMapper subscriptionMapper;
 
     @Operation(summary = "Get subscription by id")
@@ -79,22 +80,22 @@ public class SubscriptionController {
                 .body(new ResponseDto<>(subscriptionMapper.toSubscriptionDto(subscription)));
     }
 
-    @Operation(summary = "Unsubscribes a player from a payment")
+    @Operation(summary = "Cancel subscription", description = "Only active subscriptions can be cancelled")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Subscription cancelled",
-                    useReturnTypeSchema = true),
-            @ApiResponse(responseCode = "400", description = "Missing or invalid player or payment id",
+            @ApiResponse(responseCode = "200", description = "Subscription cancelled", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "400", description = "Invalid subscription id",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation =
                             ErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Player, payment or active subscription not found",
+            @ApiResponse(responseCode = "404", description = "Subscription not found",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "Subscription is not active",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation =
                             ErrorResponse.class)))
     })
-    @DeleteMapping
-    public ResponseEntity<ResponseDto<String>> cancelSubscription(@RequestParam(name = "playerId") UUID playerId,
-                                                                  @RequestParam(name = "paymentId") UUID paymentId) {
-        subscribePlayerToPaymentUseCase.unsubscribe(playerId, paymentId);
-        return ResponseEntity.ok(new ResponseDto<>("Player with id " + playerId + " was " +
-                "unsubscribed from payment with id " + paymentId));
+    @DeleteMapping("/{subscriptionId}")
+    public ResponseEntity<ResponseDto<SubscriptionDto>> cancelSubscription(@PathVariable("subscriptionId") UUID subscriptionId) {
+        Subscription subscription = cancelSubscriptionUseCase.cancel(subscriptionId);
+        return ResponseEntity.ok(new ResponseDto<>(subscriptionMapper.toSubscriptionDto(subscription)));
     }
 }

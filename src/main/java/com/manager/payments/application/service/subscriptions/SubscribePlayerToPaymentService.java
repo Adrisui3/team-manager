@@ -10,7 +10,6 @@ import com.manager.payments.model.receipts.ReceiptFactory;
 import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.subscriptions.SubscriptionFactory;
 import com.manager.payments.model.exceptions.SubscriptionAlreadyExistsException;
-import com.manager.payments.model.exceptions.SubscriptionNotFoundException;
 import com.manager.payments.model.exceptions.PaymentNotFoundException;
 import com.manager.payments.model.exceptions.PlayerNotFoundException;
 import com.manager.payments.model.payments.Payment;
@@ -55,20 +54,5 @@ public class SubscribePlayerToPaymentService implements SubscribePlayerToPayment
         }
 
         return subscriptionRepository.save(subscription);
-    }
-
-    @Override
-    public void unsubscribe(UUID playerId, UUID paymentId) {
-        if (!playerRepository.existsById(playerId)) {
-            throw PlayerNotFoundException.byId(playerId);
-        }
-
-        if (!paymentRepository.existsById(paymentId)) {
-            throw new PaymentNotFoundException(paymentId);
-        }
-
-        Subscription subscription = subscriptionRepository.findActiveByPlayerIdAndPaymentId(playerId, paymentId)
-                .orElseThrow(() -> SubscriptionNotFoundException.byPlayerAndPayment(playerId, paymentId));
-        subscriptionRepository.save(subscription.cancel(LocalDate.now(clock)));
     }
 }

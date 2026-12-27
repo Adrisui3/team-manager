@@ -1,9 +1,11 @@
 package com.manager.payments.adapter.in.rest.controller;
 
+import com.manager.payments.application.port.in.subscriptions.CancelSubscriptionUseCase;
 import com.manager.payments.application.port.in.subscriptions.FindSubscriptionUseCase;
 import com.manager.payments.application.port.in.subscriptions.SubscribePlayerToPaymentUseCase;
 import com.manager.payments.generator.SubscriptionGenerator;
 import com.manager.payments.model.exceptions.InvalidSubscriptionEndDateException;
+import com.manager.payments.model.exceptions.SubscriptionNotActiveException;
 import com.manager.payments.model.exceptions.SubscriptionNotFoundException;
 import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.subscriptions.SubscriptionStatus;
@@ -25,8 +27,6 @@ import org.springframework.web.context.WebApplicationContext;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -51,6 +51,9 @@ class SubscriptionControllerTest {
 
     @MockitoBean
     private FindSubscriptionUseCase findSubscriptionUseCase;
+
+    @MockitoBean
+    private CancelSubscriptionUseCase cancelSubscriptionUseCase;
 
     private MockMvc mockMvc;
 
@@ -162,48 +165,55 @@ class SubscriptionControllerTest {
 
     @Test
     void shouldCancelSubscription() throws Exception {
-        mockMvc.perform(delete("/v1/subscriptions")
-                        .param("playerId", PLAYER_ID.toString())
-                        .param("paymentId", PAYMENT_ID.toString()))
+        Subscription cancelled = SubscriptionGenerator.subscription()
+                .status(SubscriptionStatus.CANCELLED)
+                .endDate(END_DATE)
+                .build();
+        when(cancelSubscriptionUseCase.cancel(cancelled.id())).thenReturn(cancelled);
+
+        mockMvc.perform(delete("/v1/subscriptions/{subscriptionId}", cancelled.id()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").value("Player with id " + PLAYER_ID + " was unsubscribed from " +
-                        "payment with id " + PAYMENT_ID));
-
-        verify(subscribePlayerToPaymentUseCase).unsubscribe(PLAYER_ID, PAYMENT_ID);
+                .andExpect(jsonPath("$.data.id").value(cancelled.id().toString()))
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.data.endDate").value("2027-03-31"));
     }
 
     @Test
-    void shouldReturnBadRequestWhenCancellingWithAMissingId() throws Exception {
-        mockMvc.perform(delete("/v1/subscriptions").param("playerId", PLAYER_ID.toString()))
-                .andExpect(status().isBadRequest());
+    void shouldReturnNotFoundWhenSubscriptionToCancelDoesNotExist() throws Exception {
+        UUID subscriptionId = UUID.randomUUID();
+        when(cancelSubscriptionUseCase.cancel(subscriptionId))
+                .thenThrow(SubscriptionNotFoundException.byId(subscriptionId));
 
-        mockMvc.perform(delete("/v1/subscriptions").param("paymentId", PAYMENT_ID.toString()))
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(subscribePlayerToPaymentUseCase);
-    }
-
-    @Test
-    void shouldReturnNotFoundWhenThereIsNoActiveSubscriptionToCancel() throws Exception {
-        doThrow(SubscriptionNotFoundException.byPlayerAndPayment(PLAYER_ID, PAYMENT_ID))
-                .when(subscribePlayerToPaymentUseCase).unsubscribe(PLAYER_ID, PAYMENT_ID);
-
-        mockMvc.perform(delete("/v1/subscriptions")
-                        .param("playerId", PLAYER_ID.toString())
-                        .param("paymentId", PAYMENT_ID.toString()))
+        mockMvc.perform(delete("/v1/subscriptions/{subscriptionId}", subscriptionId))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturnConflictWhenSubscriptionToCancelIsNotActive() throws Exception {
+        UUID subscriptionId = UUID.randomUUID();
+        when(cancelSubscriptionUseCase.cancel(subscriptionId))
+                .thenThrow(new SubscriptionNotActiveException(subscriptionId, SubscriptionStatus.ENDED));
+
+        mockMvc.perform(delete("/v1/subscriptions/{subscriptionId}", subscriptionId))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenIdOfSubscriptionToCancelIsMalformed() throws Exception {
+        mockMvc.perform(delete("/v1/subscriptions/{subscriptionId}", "not-a-uuid"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(cancelSubscriptionUseCase);
     }
 
     @Test
     void shouldForbidCancellingToUsersThatAreNeitherAdminNorCoach() throws Exception {
         authenticateAs("ROLE_OTHER");
 
-        mockMvc.perform(delete("/v1/subscriptions")
-                        .param("playerId", PLAYER_ID.toString())
-                        .param("paymentId", PAYMENT_ID.toString()))
+        mockMvc.perform(delete("/v1/subscriptions/{subscriptionId}", UUID.randomUUID()))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(subscribePlayerToPaymentUseCase);
+        verifyNoInteractions(cancelSubscriptionUseCase);
     }
 
     private ResultActions createSubscription(String body) throws Exception {

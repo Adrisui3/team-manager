@@ -9,6 +9,4 @@ import java.util.UUID;
 public interface SubscribePlayerToPaymentUseCase {
 
     Subscription subscribe(UUID playerId, UUID paymentId, @Nullable LocalDate endDate);
-
-    void unsubscribe(UUID playerId, UUID paymentId);
 }

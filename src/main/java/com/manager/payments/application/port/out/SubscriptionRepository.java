@@ -20,8 +20,6 @@ public interface SubscriptionRepository {
 
     List<Subscription> findAllForBilling(LocalDate date);
 
-    Optional<Subscription> findActiveByPlayerIdAndPaymentId(UUID playerId, UUID paymentId);
-
     List<Subscription> findAllActiveByPlayerId(UUID playerId);
 
     List<Subscription> findAllActiveByPaymentId(UUID paymentId);

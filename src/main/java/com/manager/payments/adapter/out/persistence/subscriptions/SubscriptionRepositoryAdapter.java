@@ -50,12 +50,6 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
     }
 
     @Override
-    public Optional<Subscription> findActiveByPlayerIdAndPaymentId(UUID playerId, UUID paymentId) {
-        return repository.findByPlayer_IdAndPayment_IdAndStatus(playerId, paymentId, SubscriptionStatus.ACTIVE)
-                .map(mapper::toSubscription);
-    }
-
-    @Override
     public List<Subscription> findAllActiveByPlayerId(UUID playerId) {
         return repository.findAllByPlayer_IdAndStatus(playerId, SubscriptionStatus.ACTIVE).stream().map(mapper::toSubscription).toList();
     }

@@ -1,6 +1,7 @@
 package com.manager.payments.model.subscriptions;
 
 import com.manager.payments.model.billing.BillingCycleCalculator;
+import com.manager.payments.model.exceptions.SubscriptionNotActiveException;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.players.Player;
 import lombok.Builder;
@@ -29,6 +30,10 @@ public record Subscription(UUID id, Player player, Payment payment, Subscription
     }
 
     public Subscription cancel(LocalDate currentDate){
+        if (status != SubscriptionStatus.ACTIVE) {
+            throw new SubscriptionNotActiveException(id, status);
+        }
+
         LocalDate cancelledOn = endDate != null && endDate.isBefore(currentDate) ? endDate : currentDate;
         LocalDate newEndDate = cancelledOn.isBefore(startDate) ? startDate : cancelledOn;
         return toBuilder()

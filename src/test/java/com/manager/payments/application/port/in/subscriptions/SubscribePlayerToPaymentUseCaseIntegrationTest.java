@@ -57,6 +57,9 @@ class SubscribePlayerToPaymentUseCaseIntegrationTest {
     private SubscribePlayerToPaymentUseCase subscribePlayerToPaymentUseCase;
 
     @Autowired
+    private CancelSubscriptionUseCase cancelSubscriptionUseCase;
+
+    @Autowired
     private EntityManager entityManager;
 
     private Player player;
@@ -99,14 +102,14 @@ class SubscribePlayerToPaymentUseCaseIntegrationTest {
     @Test
     void shouldNotBillTheSamePeriodTwiceWhenSubscribingAgain() {
         Subscription first = subscribe(null);
-        subscribePlayerToPaymentUseCase.unsubscribe(player.id(), payment.id());
+        cancelSubscriptionUseCase.cancel(first.id());
         flushAndClear();
         Subscription second = subscribe(null);
 
         assertThat(entityManager.find(SubscriptionJpaEntity.class, first.id()).getStatus())
                 .isEqualTo(SubscriptionStatus.CANCELLED);
-        assertThat(subscriptionRepository.findActiveByPlayerIdAndPaymentId(player.id(), payment.id()))
-                .hasValueSatisfying(active -> assertThat(active.id()).isEqualTo(second.id()));
+        assertThat(subscriptionRepository.findAllActiveByPlayerId(player.id()))
+                .extracting(Subscription::id).containsExactly(second.id());
         assertThat(receipts()).hasSize(1);
     }
 

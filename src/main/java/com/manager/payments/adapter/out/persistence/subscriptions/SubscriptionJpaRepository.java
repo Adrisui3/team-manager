@@ -10,7 +10,6 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionJpaEntity, UUID> {
@@ -42,9 +41,6 @@ public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionJpa
                 )
             """)
     Page<PaymentJpaEntity> findAllPaymentsByPlayerId(@Param("playerId") UUID playerId, Pageable pageable);
-
-    Optional<SubscriptionJpaEntity> findByPlayer_IdAndPayment_IdAndStatus(UUID playerId, UUID paymentId,
-                                                                         SubscriptionStatus status);
 
     List<SubscriptionJpaEntity> findAllByPlayer_IdAndStatus(UUID playerId, SubscriptionStatus status);
 
