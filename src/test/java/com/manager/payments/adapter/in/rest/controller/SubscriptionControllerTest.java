@@ -3,16 +3,15 @@ package com.manager.payments.adapter.in.rest.controller;
 import com.manager.payments.application.port.in.players.SubscribePlayerToPaymentUseCase;
 import com.manager.payments.generator.SubscriptionGenerator;
 import com.manager.payments.model.exceptions.InvalidSubscriptionEndDateException;
+import com.manager.shared.IntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -29,8 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@ActiveProfiles("test")
+@IntegrationTest
 class SubscriptionControllerTest {
 
     private static final UUID PLAYER_ID = UUID.randomUUID();
@@ -94,7 +92,7 @@ class SubscriptionControllerTest {
     @Test
     void shouldReturnBadRequestWhenEndDateIsInvalid() throws Exception {
         when(subscribePlayerToPaymentUseCase.subscribe(PLAYER_ID, PAYMENT_ID, END_DATE))
-                .thenThrow(InvalidSubscriptionEndDateException.afterPaymentEndDate(END_DATE, END_DATE.minusDays(1)));
+                .thenThrow(InvalidSubscriptionEndDateException.beforeStartDate(END_DATE, END_DATE.plusDays(1)));
 
         createSubscription("""
                 {"playerId": "%s", "paymentId": "%s", "endDate": "2027-03-31"}""".formatted(PLAYER_ID, PAYMENT_ID))

@@ -3,12 +3,11 @@ package com.manager.email.application.port.out;
 import com.manager.email.generator.EmailGenerator;
 import com.manager.email.model.Email;
 import com.manager.email.model.EmailStatus;
+import com.manager.shared.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -17,8 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
-@SpringBootTest
-@ActiveProfiles("test")
+@IntegrationTest
 class EmailRepositoryTest {
 
     @Autowired
@@ -40,7 +38,7 @@ class EmailRepositoryTest {
         assertThat(emails).hasSize(1);
         assertThat(emails.getFirst())
                 .usingRecursiveComparison()
-                .ignoringFields("id", "createdAt")
+                .ignoringFields("id", "version", "createdAt")
                 .isEqualTo(expected);
     }
 
@@ -78,7 +76,6 @@ class EmailRepositoryTest {
                 .toEmail("fourth@test.com")
                 .status(EmailStatus.ERRORED)
                 .build();
-        LocalDateTime targetTime = LocalDateTime.now().minusDays(1);
 
         repository.save(firstEmail);
         repository.save(secondEmail);

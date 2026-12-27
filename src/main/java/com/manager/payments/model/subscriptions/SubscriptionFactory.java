@@ -24,7 +24,7 @@ public class SubscriptionFactory {
             throw new DisabledPlayerException();
         }
 
-        if (payment.status() == PaymentStatus.EXPIRED) {
+        if (payment.status() == PaymentStatus.EXPIRED || hasEnded(payment, currentDate)) {
             throw new PaymentExpiredException();
         }
 
@@ -49,6 +49,10 @@ public class SubscriptionFactory {
                 .endDate(effectiveEndDate)
                 .nextBillingDate(nextBillingDate)
                 .build();
+    }
+
+    private static boolean hasEnded(Payment payment, LocalDate currentDate) {
+        return payment.periodicity() != Periodicity.ONCE && payment.endDate().isBefore(currentDate);
     }
 
     private static LocalDate startDate(Payment payment, LocalDate currentDate) {

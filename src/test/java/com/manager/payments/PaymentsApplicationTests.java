@@ -1,11 +1,9 @@
 package com.manager.payments;
 
+import com.manager.shared.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 
-@SpringBootTest
-@ActiveProfiles("test")
+@IntegrationTest
 class PaymentsApplicationTests {
 
 	@Test

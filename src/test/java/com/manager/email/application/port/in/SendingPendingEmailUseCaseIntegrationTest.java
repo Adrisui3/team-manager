@@ -6,11 +6,10 @@ import com.manager.email.generator.EmailGenerator;
 import com.manager.email.model.Email;
 import com.manager.email.model.EmailFailedException;
 import com.manager.email.model.EmailStatus;
+import com.manager.shared.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
@@ -20,8 +19,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
-@SpringBootTest
-@ActiveProfiles("test")
+@IntegrationTest
 class SendingPendingEmailUseCaseIntegrationTest {
 
     @Autowired
@@ -64,7 +62,7 @@ class SendingPendingEmailUseCaseIntegrationTest {
         Email savedEmail = emails.getFirst();
         assertThat(savedEmail)
                 .usingRecursiveComparison()
-                .ignoringFields("id", "createdAt", "sentAt")
+                .ignoringFields("id", "version", "createdAt", "sentAt")
                 .isEqualTo(expectedSent);
         assertThat(savedEmail.sentAt()).isNotNull();
         assertThat(savedEmail.createdAt()).isNotNull();
@@ -98,7 +96,7 @@ class SendingPendingEmailUseCaseIntegrationTest {
         Email savedEmail = emails.getFirst();
         assertThat(savedEmail)
                 .usingRecursiveComparison()
-                .ignoringFields("id", "createdAt")
+                .ignoringFields("id", "version", "createdAt")
                 .isEqualTo(expectedSaved);
         assertThat(savedEmail.sentAt()).isNull();
     }
@@ -131,7 +129,7 @@ class SendingPendingEmailUseCaseIntegrationTest {
         Email savedEmail = emails.getFirst();
         assertThat(savedEmail)
                 .usingRecursiveComparison()
-                .ignoringFields("id", "createdAt")
+                .ignoringFields("id", "version", "createdAt")
                 .isEqualTo(expectedSaved);
         assertThat(savedEmail.sentAt()).isNull();
     }

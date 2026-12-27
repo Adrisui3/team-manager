@@ -1,13 +1,12 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
+    hikari:
+      # Each cached context owns a pool, and all of them share the 100 connections of the container
+      maximum-pool-size: 4
+      minimum-idle: 1
   jpa:
     hibernate:
       ddl-auto: validate
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
     enabled: true
@@ -15,3 +14,20 @@ spring:
 admin:
   email: admin@test.com
   password: password
+
+# Jobs are disabled so that they do not modify the shared database while tests run
+scheduled-jobs:
+  billing:
+    cron: "-"
+
+  payments:
+    cron: "-"
+
+  receipts:
+    cron: "-"
+
+  email:
+    cron: "-"
+
+  expired-emails:
+    cron: "-"

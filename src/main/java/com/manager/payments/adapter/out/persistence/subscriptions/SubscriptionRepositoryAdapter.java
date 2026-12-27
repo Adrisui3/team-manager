@@ -1,5 +1,6 @@
 package com.manager.payments.adapter.out.persistence.subscriptions;
 
+import com.manager.payments.adapter.out.persistence.payments.PaymentMapper;
 import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.payments.Payment;
@@ -19,6 +20,7 @@ import java.util.UUID;
 public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
 
     private final SubscriptionMapper mapper;
+    private final PaymentMapper paymentMapper;
     private final SubscriptionJpaRepository repository;
 
     @Override
@@ -60,7 +62,6 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
 
     @Override
     public Page<Payment> findAllPaymentsByPlayerId(UUID playerId, Pageable pageable) {
-        Page<SubscriptionJpaEntity> subscriptions = repository.findAllByPlayer_Id(playerId, pageable);
-        return subscriptions.map(subscription -> mapper.toSubscription(subscription).payment());
+        return repository.findAllPaymentsByPlayerId(playerId, pageable).map(paymentMapper::toPayment);
     }
 }

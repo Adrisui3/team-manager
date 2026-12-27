@@ -14,9 +14,4 @@ public class InvalidSubscriptionEndDateException extends GenericException {
         return new InvalidSubscriptionEndDateException("Subscription end date " + endDate + " cannot be before its " +
                 "start date " + startDate);
     }
-
-    public static InvalidSubscriptionEndDateException afterPaymentEndDate(LocalDate endDate, LocalDate paymentEndDate) {
-        return new InvalidSubscriptionEndDateException("Subscription end date " + endDate + " cannot be after the " +
-                "payment end date " + paymentEndDate);
-    }
 }

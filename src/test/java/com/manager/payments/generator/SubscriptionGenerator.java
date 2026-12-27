@@ -21,9 +21,10 @@ public final class SubscriptionGenerator {
         SubscriptionGenerator generator = new SubscriptionGenerator();
         generator.id(UUID.randomUUID());
         generator.player(PlayerGenerator.player().build());
-        generator.payment(PaymentGenerator.payment().build());
+        generator.payment(PaymentGenerator.payment().endDate(LocalDate.of(2026, 6, 30)).build());
         generator.status(SubscriptionStatus.ACTIVE);
         generator.startDate(LocalDate.of(2025, 9, 1));
+        generator.endDate(LocalDate.of(2026, 6, 30));
         generator.nextBillingDate(LocalDate.of(2025, 10, 1));
         return generator;
     }
@@ -70,6 +71,11 @@ public final class SubscriptionGenerator {
 
     public SubscriptionGenerator updatedAt(LocalDateTime updatedAt) {
         builder.updatedAt(updatedAt);
+        return this;
+    }
+
+    public SubscriptionGenerator version(Long version) {
+        builder.version(version);
         return this;
     }
 

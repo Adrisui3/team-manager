@@ -21,9 +21,10 @@ public final class SubscriptionJpaEntityGenerator {
         SubscriptionJpaEntityGenerator generator = new SubscriptionJpaEntityGenerator();
         generator.id(UUID.randomUUID());
         generator.player(PlayerJpaEntityGenerator.playerJpaEntity().build());
-        generator.payment(PaymentJpaEntityGenerator.paymentJpaEntity().build());
+        generator.payment(PaymentJpaEntityGenerator.paymentJpaEntity().endDate(LocalDate.of(2026, 6, 30)).build());
         generator.status(SubscriptionStatus.ACTIVE);
         generator.startDate(LocalDate.of(2025, 9, 1));
+        generator.endDate(LocalDate.of(2026, 6, 30));
         generator.nextBillingDate(LocalDate.of(2025, 10, 1));
         return generator;
     }
@@ -70,6 +71,11 @@ public final class SubscriptionJpaEntityGenerator {
 
     public SubscriptionJpaEntityGenerator updatedAt(LocalDateTime updatedAt) {
         entity.setUpdatedAt(updatedAt);
+        return this;
+    }
+
+    public SubscriptionJpaEntityGenerator version(Long version) {
+        entity.setVersion(version);
         return this;
     }
 

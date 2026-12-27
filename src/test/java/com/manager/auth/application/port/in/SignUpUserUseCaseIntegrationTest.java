@@ -11,10 +11,9 @@ import com.manager.payments.application.port.out.PlayerRepository;
 import com.manager.payments.generator.PlayerGenerator;
 import com.manager.payments.model.exceptions.PlayerNotFoundException;
 import com.manager.payments.model.players.Player;
+import com.manager.shared.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,8 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 
-@SpringBootTest
-@ActiveProfiles("test")
+@IntegrationTest
 @Transactional
 class SignUpUserUseCaseIntegrationTest {
 
@@ -56,13 +54,13 @@ class SignUpUserUseCaseIntegrationTest {
                 .build();
 
         assertThat(result).usingRecursiveComparison()
-                .ignoringFields("id", "verification", "createdAt", "updatedAt")
+                .ignoringFields("id", "version", "verification", "createdAt", "updatedAt")
                 .isEqualTo(expectedUser);
         assertThat(result.verification()).isNotNull();
 
         assertThat(userRepository.findByEmail(player.email())).hasValueSatisfying(u ->
                 assertThat(u).usingRecursiveComparison()
-                        .ignoringFields("id", "verification", "createdAt", "updatedAt")
+                        .ignoringFields("id", "version", "verification", "createdAt", "updatedAt")
                         .isEqualTo(expectedUser));
 
         verify(sendVerificationEmailUseCase).sendVerificationEmail(

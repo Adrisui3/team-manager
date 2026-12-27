@@ -6,14 +6,13 @@ import com.manager.email.generator.EmailGenerator;
 import com.manager.email.model.Email;
 import com.manager.email.model.EmailFailedException;
 import com.manager.email.model.EmailStatus;
+import com.manager.shared.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
@@ -22,8 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest
-@ActiveProfiles("test")
+@IntegrationTest
 @ExtendWith(MockitoExtension.class)
 class SendingPendingEmailUseCaseTest {
 

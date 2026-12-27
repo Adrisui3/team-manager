@@ -1,5 +1,6 @@
 package com.manager.payments.adapter.out.persistence.subscriptions;
 
+import com.manager.payments.adapter.out.persistence.payments.PaymentJpaEntity;
 import com.manager.payments.model.subscriptions.SubscriptionStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,7 +30,18 @@ public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionJpa
             """)
     List<SubscriptionJpaEntity> findAllForBilling(@Param("currentDate") LocalDate currentDate);
 
-    Page<SubscriptionJpaEntity> findAllByPlayer_Id(UUID playerId, Pageable pageable);
+    @Query("""
+                select pm
+                from PaymentJpaEntity pm
+                where exists (
+                    select 1
+                    from SubscriptionJpaEntity s
+                    where s.payment = pm
+                      and s.player.id = :playerId
+                      and s.status != 'CANCELLED'
+                )
+            """)
+    Page<PaymentJpaEntity> findAllPaymentsByPlayerId(@Param("playerId") UUID playerId, Pageable pageable);
 
     Optional<SubscriptionJpaEntity> findByPlayer_IdAndPayment_IdAndStatus(UUID playerId, UUID paymentId,
                                                                          SubscriptionStatus status);

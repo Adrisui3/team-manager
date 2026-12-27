@@ -1,35 +1,40 @@
 package com.manager.payments.application.port.in.receipts;
 
 import com.manager.payments.application.port.out.PaymentRepository;
-import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.application.port.out.PlayerRepository;
 import com.manager.payments.application.port.out.ReceiptRepository;
+import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.generator.PaymentGenerator;
 import com.manager.payments.generator.PlayerGenerator;
 import com.manager.payments.generator.ReceiptGenerator;
-import com.manager.payments.model.subscriptions.Subscription;
+import com.manager.payments.generator.SubscriptionGenerator;
 import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.players.Player;
-import com.manager.payments.model.receipts.Receipt;
-import com.manager.payments.model.receipts.ReceiptStatus;
+import com.manager.payments.model.subscriptions.Subscription;
+import com.manager.shared.IntegrationTest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.jdbc.JdbcTestUtils;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@Transactional
+/**
+ * Not transactional on purpose: every subscription is billed in its own transaction, and a transaction opened by the
+ * test would merge them all into one.
+ */
+@IntegrationTest
 class IssueNewReceiptsUseCaseIntegrationTest {
+
+    private static final LocalDate BILLING_DATE = LocalDate.of(2025, 10, 1);
 
     @Autowired
     private PlayerRepository playerRepository;
@@ -44,106 +49,88 @@ class IssueNewReceiptsUseCaseIntegrationTest {
     private ReceiptRepository receiptRepository;
 
     @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
     private IssueNewReceiptsUseCase issueNewReceiptsUseCase;
 
-    @Test
-    void shouldIssueOneCompleteReceipt() {
-        LocalDate today = LocalDate.of(2025, 9, 1);
-        Player player = playerRepository.save(PlayerGenerator.player().id(null).build());
-        Payment payment = paymentRepository.save(PaymentGenerator.payment()
-                .id(null)
+    private Payment payment;
+
+    @BeforeEach
+    void setUp() {
+        clean();
+        payment = paymentRepository.save(PaymentGenerator.payment().id(null)
                 .endDate(LocalDate.of(2026, 6, 30))
-                .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
                 .build());
-        subscriptionRepository.save(Subscription.builder()
-                .player(player)
-                .payment(payment)
-                .build());
+    }
 
-        issueNewReceiptsUseCase.issueNewReceipts(today);
-
-        Receipt expected = ReceiptGenerator.receipt()
-                .code("12345678-PAY-001-092025")
-                .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
-                .issuedDate(LocalDate.of(2025, 9, 1))
-                .expiryDate(LocalDate.of(2025, 9, 16))
-                .periodStartDate(LocalDate.of(2025, 9, 1))
-                .periodEndDate(LocalDate.of(2025, 9, 30))
-                .status(ReceiptStatus.PENDING)
-                .player(player)
-                .payment(payment)
-                .build();
-
-        Page<Receipt> receipts = receiptRepository.findAllByPlayerId(player.id(), PageRequest.of(0, 10));
-        assertThat(receipts.getTotalElements()).isEqualTo(1);
-        assertThat(receipts.getContent().getFirst())
-                .usingRecursiveComparison()
-                .ignoringFields("id", "createdAt", "updatedAt", "player.createdAt", "player.updatedAt",
-                        "payment.createdAt", "payment.updatedAt")
-                .isEqualTo(expected);
+    @AfterEach
+    void clean() {
+        JdbcTestUtils.deleteFromTables(jdbcTemplate, "receipt", "subscription", "payment", "player");
     }
 
     @Test
-    void shouldIssueHalfAReceipt() {
-        LocalDate today = LocalDate.of(2025, 9, 16);
-        Player player = playerRepository.save(PlayerGenerator.player().id(null).build());
-        Payment payment = paymentRepository.save(PaymentGenerator.payment()
-                .id(null)
-                .endDate(LocalDate.of(2026, 6, 30))
-                .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
-                .build());
-        subscriptionRepository.save(Subscription.builder()
-                .player(player)
-                .payment(payment)
-                .build());
+    void shouldIssueReceiptAndProgressSubscription() {
+        Subscription subscription = subscribe(player("FIRST"));
 
-        issueNewReceiptsUseCase.issueNewReceipts(today);
+        issueNewReceiptsUseCase.issueNewReceipts(BILLING_DATE);
 
-        Receipt expected = ReceiptGenerator.receipt()
-                .code("12345678-PAY-001-092025")
-                .amount(BigDecimal.valueOf(25).setScale(2, RoundingMode.HALF_UP))
-                .issuedDate(LocalDate.of(2025, 9, 16))
-                .expiryDate(LocalDate.of(2025, 10, 1))
-                .periodStartDate(LocalDate.of(2025, 9, 1))
-                .periodEndDate(LocalDate.of(2025, 9, 30))
-                .status(ReceiptStatus.PENDING)
-                .player(player)
-                .payment(payment)
-                .build();
-
-        Page<Receipt> receipts = receiptRepository.findAllByPlayerId(player.id(), PageRequest.of(0, 10));
-        assertThat(receipts.getTotalElements()).isEqualTo(1);
-        assertThat(receipts.getContent().getFirst())
-                .usingRecursiveComparison()
-                .ignoringFields("id", "createdAt", "updatedAt", "player.createdAt", "player.updatedAt",
-                        "payment.createdAt", "payment.updatedAt")
-                .isEqualTo(expected);
+        assertThat(receiptAmounts()).containsExactly(entry("FIRST-PAY-001-102025", new BigDecimal("50.00")));
+        assertThat(nextBillingDate(subscription)).isEqualTo(LocalDate.of(2025, 11, 1));
     }
 
     @Test
-    void shouldNotIssueRepeatedReceipts() {
-        LocalDate today = LocalDate.of(2025, 11, 16);
-        Player player = playerRepository.save(PlayerGenerator.player().id(null).build());
-        Payment payment = paymentRepository.save(PaymentGenerator.payment()
-                .id(null)
-                .endDate(LocalDate.of(2026, 6, 30))
-                .amount(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_UP))
-                .build());
-        subscriptionRepository.save(Subscription.builder()
-                .player(player)
-                .payment(payment)
-                .build());
+    void shouldNotIssueRepeatedReceiptsWhenRunTwice() {
+        subscribe(player("FIRST"));
+
+        issueNewReceiptsUseCase.issueNewReceipts(BILLING_DATE);
+        issueNewReceiptsUseCase.issueNewReceipts(BILLING_DATE);
+
+        assertThat(receiptAmounts()).hasSize(1);
+    }
+
+    @Test
+    void shouldRollBackOnlyTheSubscriptionThatFails() {
+        Player failingPlayer = player("FAILING");
+        Subscription failing = subscribe(failingPlayer);
+        Subscription working = subscribe(player("WORKING"));
         receiptRepository.save(ReceiptGenerator.receipt()
-                .code("12345678-PAY-001-112025")
-                .periodStartDate(LocalDate.of(2025, 11, 1))
-                .periodEndDate(LocalDate.of(2025, 11, 30))
-                .player(player)
+                .code("FAILING-PAY-001-102025")
+                .amount(new BigDecimal("1.00"))
+                .player(failingPlayer)
                 .payment(payment)
                 .build());
 
-        issueNewReceiptsUseCase.issueNewReceipts(today);
+        issueNewReceiptsUseCase.issueNewReceipts(BILLING_DATE);
 
-        Page<Receipt> receipts = receiptRepository.findAllByPlayerId(player.id(), PageRequest.of(0, 10));
-        assertThat(receipts.getTotalElements()).isEqualTo(1);
+        assertThat(receiptAmounts()).containsOnly(
+                entry("FAILING-PAY-001-102025", new BigDecimal("1.00")),
+                entry("WORKING-PAY-001-102025", new BigDecimal("50.00")));
+        assertThat(nextBillingDate(failing)).isEqualTo(BILLING_DATE);
+        assertThat(nextBillingDate(working)).isEqualTo(LocalDate.of(2025, 11, 1));
+    }
+
+    private Player player(String personalId) {
+        return playerRepository.save(PlayerGenerator.player().id(null).personalId(personalId).build());
+    }
+
+    private Subscription subscribe(Player player) {
+        return subscriptionRepository.save(SubscriptionGenerator.subscription()
+                .id(null)
+                .player(player)
+                .payment(payment)
+                .nextBillingDate(BILLING_DATE)
+                .build());
+    }
+
+    private Map<String, BigDecimal> receiptAmounts() {
+        List<Map.Entry<String, BigDecimal>> receipts = jdbcTemplate.query("SELECT code, amount FROM receipt",
+                (rs, _) -> Map.entry(rs.getString("code"), rs.getBigDecimal("amount")));
+        return Map.ofEntries(receipts.toArray(Map.Entry[]::new));
+    }
+
+    private LocalDate nextBillingDate(Subscription subscription) {
+        return jdbcTemplate.queryForObject("SELECT next_billing_date FROM subscription WHERE id = ?",
+                LocalDate.class, subscription.id());
     }
 }
