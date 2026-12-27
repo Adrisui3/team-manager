@@ -1,5 +1,6 @@
 package com.manager.payments.application.port.out;
 
+import com.manager.payments.adapter.out.persistence.subscriptions.SubscriptionJpaEntity;
 import com.manager.payments.adapter.out.persistence.subscriptions.SubscriptionJpaRepository;
 import com.manager.payments.generator.PaymentGenerator;
 import com.manager.payments.generator.PlayerGenerator;
@@ -12,6 +13,7 @@ import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.payments.model.subscriptions.SubscriptionStatus;
 import com.manager.shared.IntegrationTest;
 import jakarta.persistence.EntityManager;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -145,21 +147,50 @@ class SubscriptionRepositoryTest {
     }
 
     @Test
-    void shouldFindEachPaymentOfAPlayerOnceIgnoringCancelledSubscriptions() {
-        Payment endedPayment = savePayment("SECOND", PaymentStatus.ACTIVE);
-        Payment cancelledPayment = savePayment("THIRD", PaymentStatus.ACTIVE);
-        save(player, payment, SubscriptionStatus.CANCELLED);
-        save(player, payment, SubscriptionStatus.ENDED);
-        save(player, payment, SubscriptionStatus.ACTIVE);
-        save(player, endedPayment, SubscriptionStatus.ENDED);
-        save(player, cancelledPayment, SubscriptionStatus.CANCELLED);
+    void shouldFindSubscriptionsOfAPlayerInEveryStatus() {
+        Player otherPlayer = playerRepository.save(PlayerGenerator.player().id(null).personalId("OTHER").build());
+        Subscription active = save(player, payment, SubscriptionStatus.ACTIVE);
+        Subscription ended = save(player, payment, SubscriptionStatus.ENDED);
+        Subscription cancelled = save(player, payment, SubscriptionStatus.CANCELLED);
+        save(otherPlayer, payment, SubscriptionStatus.ACTIVE);
         flushAndClear();
 
-        Page<Payment> payments = subscriptionRepository.findAllPaymentsByPlayerId(player.id(),
-                PageRequest.of(0, 1, Sort.by("code")));
+        Page<SubscriptionJpaEntity> found = subscriptionJpaRepository.findAllByPlayerId(player.id(), null,
+                PageRequest.of(0, 10));
 
-        assertThat(payments.getTotalElements()).isEqualTo(2);
-        assertThat(payments.getContent()).extracting(Payment::code).containsExactly("FIRST");
+        assertThat(found.getContent()).extracting(SubscriptionJpaEntity::getId)
+                .containsExactlyInAnyOrder(active.id(), ended.id(), cancelled.id());
+    }
+
+    @ParameterizedTest
+    @EnumSource(SubscriptionStatus.class)
+    void shouldFindSubscriptionsOfAPlayerByStatus(SubscriptionStatus status) {
+        for (SubscriptionStatus each : SubscriptionStatus.values()) {
+            save(player, payment, each);
+        }
+        flushAndClear();
+
+        Page<SubscriptionJpaEntity> found = subscriptionJpaRepository.findAllByPlayerId(player.id(), status,
+                PageRequest.of(0, 10));
+
+        assertThat(found.getContent()).extracting(SubscriptionJpaEntity::getStatus).containsExactly(status);
+    }
+
+    @Test
+    void shouldPageAndSortSubscriptionsOfAPlayerLoadingPlayerAndPayment() {
+        save(player, savePayment("SECOND", PaymentStatus.ACTIVE), SubscriptionStatus.ACTIVE);
+        Subscription first = save(player, payment, SubscriptionStatus.ACTIVE);
+        flushAndClear();
+
+        Page<SubscriptionJpaEntity> found = subscriptionJpaRepository.findAllByPlayerId(player.id(), null,
+                PageRequest.of(0, 1, Sort.by("payment.code")));
+
+        assertThat(found.getTotalElements()).isEqualTo(2);
+        assertThat(found.getContent()).singleElement().satisfies(subscription -> {
+            assertThat(subscription.getId()).isEqualTo(first.id());
+            assertThat(Hibernate.isInitialized(subscription.getPlayer())).isTrue();
+            assertThat(Hibernate.isInitialized(subscription.getPayment())).isTrue();
+        });
     }
 
     private Payment savePayment(String code, PaymentStatus status) {

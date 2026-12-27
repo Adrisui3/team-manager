@@ -1,7 +1,8 @@
 package com.manager.payments.application.port.out;
 
 import com.manager.payments.model.subscriptions.Subscription;
-import com.manager.payments.model.payments.Payment;
+import com.manager.payments.model.subscriptions.SubscriptionStatus;
+import jakarta.annotation.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -24,5 +25,5 @@ public interface SubscriptionRepository {
 
     List<Subscription> findAllActiveByPaymentId(UUID paymentId);
 
-    Page<Payment> findAllPaymentsByPlayerId(UUID playerId, Pageable pageable);
+    Page<Subscription> findAllByPlayerId(UUID playerId, @Nullable SubscriptionStatus status, Pageable pageable);
 }

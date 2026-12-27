@@ -1,21 +1,23 @@
 package com.manager.payments.adapter.in.rest.controller;
 
-import com.manager.payments.adapter.in.rest.dto.models.PaymentDto;
 import com.manager.payments.adapter.in.rest.dto.models.PlayerDto;
 import com.manager.payments.adapter.in.rest.dto.models.ReceiptDto;
+import com.manager.payments.adapter.in.rest.dto.models.SubscriptionDto;
 import com.manager.payments.adapter.in.rest.dto.request.CreatePlayerRequestDTO;
 import com.manager.payments.adapter.in.rest.dto.request.UpdatePlayerRequestDTO;
-import com.manager.payments.adapter.out.persistence.payments.PaymentMapper;
 import com.manager.payments.adapter.out.persistence.players.PlayerMapper;
 import com.manager.payments.adapter.out.persistence.receipts.ReceiptMapper;
+import com.manager.payments.adapter.out.persistence.subscriptions.SubscriptionMapper;
 import com.manager.payments.application.port.in.players.*;
-import com.manager.payments.model.payments.Payment;
+import com.manager.payments.application.port.in.subscriptions.FindSubscriptionUseCase;
 import com.manager.payments.model.players.Category;
 import com.manager.payments.model.players.Player;
 import com.manager.payments.model.players.PlayerGender;
 import com.manager.payments.model.players.PlayerStatus;
 import com.manager.payments.model.receipts.Receipt;
 import com.manager.payments.model.receipts.ReceiptStatus;
+import com.manager.payments.model.subscriptions.Subscription;
+import com.manager.payments.model.subscriptions.SubscriptionStatus;
 import com.manager.shared.response.ErrorResponse;
 import com.manager.shared.response.PageResponse;
 import com.manager.shared.response.ResponseDto;
@@ -30,6 +32,8 @@ import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -47,12 +51,12 @@ public class PlayerController {
     private final CreatePlayerUseCase createPlayerUseCase;
     private final PlayerMapper playerMapper;
     private final ReceiptMapper receiptMapper;
-    private final PaymentMapper paymentMapper;
+    private final SubscriptionMapper subscriptionMapper;
     private final UpdatePlayerUseCase updatePlayerUseCase;
     private final FindPlayerUseCase findPlayerUseCase;
     private final GetPlayerReceiptsUseCase getPlayerReceiptsUseCase;
     private final DeletePlayerUseCase deletePlayerUseCase;
-    private final GetPlayerPaymentsUseCase getPlayerPaymentsUseCase;
+    private final FindSubscriptionUseCase findSubscriptionUseCase;
 
     @Operation(summary = "Get all players", description = "Supports pagination and query searching for personal ID, " +
             "name and surname. Optional filters: hasPendingReceipt (players with at least one pending receipt), " +
@@ -110,6 +114,32 @@ public class PlayerController {
         return ResponseEntity.ok(PageResponse.of(receipts.map(receiptMapper::toReceiptDto)));
     }
 
+    @Operation(summary = "Get a player's subscriptions", description = "Supports pagination and filtering by " +
+            "status. Sorted by start date, newest first, unless another order is given")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Player's subscriptions", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "400", description = "Invalid player id or status",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "The player does not belong to the current user",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Player not found",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class)))
+    })
+    @PreAuthorize("@authz.canRetrievePlayerData(#playerId)")
+    @GetMapping("/{playerId}/subscriptions")
+    public ResponseEntity<PageResponse<SubscriptionDto>> getPlayerSubscriptions(@PathVariable("playerId") UUID playerId,
+                                                                                @RequestParam(name = "status",
+                                                                                        required = false) SubscriptionStatus status,
+                                                                                @ParameterObject
+                                                                                @SortDefault(sort = {"startDate", "id"},
+                                                                                        direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<Subscription> subscriptions = findSubscriptionUseCase.findByPlayerIdAndStatus(playerId, status, pageable);
+        return ResponseEntity.ok(PageResponse.of(subscriptions.map(subscriptionMapper::toSubscriptionDto)));
+    }
+
     @Operation(summary = "Create a new player")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Player created", useReturnTypeSchema = true),
@@ -121,22 +151,6 @@ public class PlayerController {
     public ResponseEntity<ResponseDto<PlayerDto>> createPlayer(@Valid @RequestBody CreatePlayerRequestDTO requestDTO) {
         Player newPlayer = createPlayerUseCase.createPlayer(requestDTO);
         return ResponseEntity.created(URI.create("/v1/players/" + newPlayer.id())).body(new ResponseDto<>(playerMapper.toPlayerDto(newPlayer)));
-    }
-
-    @Operation(summary = "Get payments assigned to a player", description = "Supports pagination")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "List of payments assigned to the player",
-                    useReturnTypeSchema = true),
-            @ApiResponse(responseCode = "404", description = "Player not found",
-                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
-                            ErrorResponse.class))),
-    })
-    @PreAuthorize("@authz.canRetrievePlayerData(#playerId)")
-    @GetMapping("/{playerId}/payments")
-    public ResponseEntity<PageResponse<PaymentDto>> getPlayerPayments(@PathVariable("playerId") UUID playerId,
-                                                                      @ParameterObject Pageable pageable) {
-        Page<Payment> payments = getPlayerPaymentsUseCase.getPlayerPayments(playerId, pageable);
-        return ResponseEntity.ok(PageResponse.of(payments.map(paymentMapper::toPaymentDto)));
     }
 
     @Operation(summary = "Delete player")

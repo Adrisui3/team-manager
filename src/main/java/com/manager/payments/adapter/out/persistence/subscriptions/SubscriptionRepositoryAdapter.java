@@ -1,11 +1,10 @@
 package com.manager.payments.adapter.out.persistence.subscriptions;
 
-import com.manager.payments.adapter.out.persistence.payments.PaymentMapper;
 import com.manager.payments.application.port.out.SubscriptionRepository;
 import com.manager.payments.model.subscriptions.Subscription;
-import com.manager.payments.model.payments.Payment;
 import com.manager.payments.model.subscriptions.SubscriptionStatus;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
@@ -20,7 +19,6 @@ import java.util.UUID;
 public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
 
     private final SubscriptionMapper mapper;
-    private final PaymentMapper paymentMapper;
     private final SubscriptionJpaRepository repository;
 
     @Override
@@ -60,7 +58,7 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
     }
 
     @Override
-    public Page<Payment> findAllPaymentsByPlayerId(UUID playerId, Pageable pageable) {
-        return repository.findAllPaymentsByPlayerId(playerId, pageable).map(paymentMapper::toPayment);
+    public Page<Subscription> findAllByPlayerId(UUID playerId, @Nullable SubscriptionStatus status, Pageable pageable) {
+        return repository.findAllByPlayerId(playerId, status, pageable).map(mapper::toSubscription);
     }
 }
