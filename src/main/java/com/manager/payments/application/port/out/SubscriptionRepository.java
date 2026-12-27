@@ -14,6 +14,8 @@ public interface SubscriptionRepository {
 
     Subscription save(Subscription subscription);
 
+    Optional<Subscription> findById(UUID subscriptionId);
+
     boolean existsActiveByPlayerIdAndPaymentId(UUID playerId, UUID paymentId);
 
     List<Subscription> findAllForBilling(LocalDate date);

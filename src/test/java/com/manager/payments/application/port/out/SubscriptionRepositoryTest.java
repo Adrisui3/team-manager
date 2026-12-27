@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -58,6 +59,25 @@ class SubscriptionRepositoryTest {
     void setUp() {
         player = playerRepository.save(PlayerGenerator.player().id(null).build());
         payment = savePayment("FIRST", PaymentStatus.ACTIVE);
+    }
+
+    @ParameterizedTest
+    @EnumSource(SubscriptionStatus.class)
+    void shouldFindSubscriptionByIdWhateverItsStatus(SubscriptionStatus status) {
+        Subscription subscription = save(player, payment, status);
+        flushAndClear();
+
+        assertThat(subscriptionRepository.findById(subscription.id())).hasValueSatisfying(found -> {
+            assertThat(found.id()).isEqualTo(subscription.id());
+            assertThat(found.status()).isEqualTo(status);
+            assertThat(found.player().id()).isEqualTo(player.id());
+            assertThat(found.payment().id()).isEqualTo(payment.id());
+        });
+    }
+
+    @Test
+    void shouldNotFindSubscriptionWithUnknownId() {
+        assertThat(subscriptionRepository.findById(UUID.randomUUID())).isEmpty();
     }
 
     @ParameterizedTest

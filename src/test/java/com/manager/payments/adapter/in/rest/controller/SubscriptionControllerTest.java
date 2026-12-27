@@ -1,9 +1,12 @@
 package com.manager.payments.adapter.in.rest.controller;
 
-import com.manager.payments.application.port.in.players.SubscribePlayerToPaymentUseCase;
+import com.manager.payments.application.port.in.subscriptions.FindSubscriptionUseCase;
+import com.manager.payments.application.port.in.subscriptions.SubscribePlayerToPaymentUseCase;
 import com.manager.payments.generator.SubscriptionGenerator;
 import com.manager.payments.model.exceptions.InvalidSubscriptionEndDateException;
 import com.manager.payments.model.exceptions.SubscriptionNotFoundException;
+import com.manager.payments.model.subscriptions.Subscription;
+import com.manager.payments.model.subscriptions.SubscriptionStatus;
 import com.manager.shared.IntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -45,6 +49,9 @@ class SubscriptionControllerTest {
     @MockitoBean
     private SubscribePlayerToPaymentUseCase subscribePlayerToPaymentUseCase;
 
+    @MockitoBean
+    private FindSubscriptionUseCase findSubscriptionUseCase;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -56,6 +63,45 @@ class SubscriptionControllerTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void shouldGetSubscription() throws Exception {
+        Subscription subscription = SubscriptionGenerator.subscription().status(SubscriptionStatus.CANCELLED).build();
+        when(findSubscriptionUseCase.findById(subscription.id())).thenReturn(subscription);
+
+        mockMvc.perform(get("/v1/subscriptions/{subscriptionId}", subscription.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(subscription.id().toString()))
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenSubscriptionDoesNotExist() throws Exception {
+        UUID subscriptionId = UUID.randomUUID();
+        when(findSubscriptionUseCase.findById(subscriptionId))
+                .thenThrow(SubscriptionNotFoundException.byId(subscriptionId));
+
+        mockMvc.perform(get("/v1/subscriptions/{subscriptionId}", subscriptionId))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSubscriptionIdIsMalformed() throws Exception {
+        mockMvc.perform(get("/v1/subscriptions/{subscriptionId}", "not-a-uuid"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(findSubscriptionUseCase);
+    }
+
+    @Test
+    void shouldForbidGettingSubscriptionToUsersThatAreNeitherAdminNorCoach() throws Exception {
+        authenticateAs("ROLE_OTHER");
+
+        mockMvc.perform(get("/v1/subscriptions/{subscriptionId}", UUID.randomUUID()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(findSubscriptionUseCase);
     }
 
     @Test
@@ -139,7 +185,7 @@ class SubscriptionControllerTest {
 
     @Test
     void shouldReturnNotFoundWhenThereIsNoActiveSubscriptionToCancel() throws Exception {
-        doThrow(new SubscriptionNotFoundException(PLAYER_ID, PAYMENT_ID))
+        doThrow(SubscriptionNotFoundException.byPlayerAndPayment(PLAYER_ID, PAYMENT_ID))
                 .when(subscribePlayerToPaymentUseCase).unsubscribe(PLAYER_ID, PAYMENT_ID);
 
         mockMvc.perform(delete("/v1/subscriptions")

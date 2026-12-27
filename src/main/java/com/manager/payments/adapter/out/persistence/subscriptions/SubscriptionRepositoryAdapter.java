@@ -34,6 +34,11 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
     }
 
     @Override
+    public Optional<Subscription> findById(UUID subscriptionId) {
+        return repository.findById(subscriptionId).map(mapper::toSubscription);
+    }
+
+    @Override
     public boolean existsActiveByPlayerIdAndPaymentId(UUID playerId, UUID paymentId) {
         return repository.existsByPlayer_IdAndPayment_IdAndStatus(playerId, paymentId, SubscriptionStatus.ACTIVE);
     }

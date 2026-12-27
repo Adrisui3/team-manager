@@ -3,7 +3,8 @@ package com.manager.payments.adapter.in.rest.controller;
 import com.manager.payments.adapter.in.rest.dto.models.SubscriptionDto;
 import com.manager.payments.adapter.in.rest.dto.request.CreateSubscriptionRequestDTO;
 import com.manager.payments.adapter.out.persistence.subscriptions.SubscriptionMapper;
-import com.manager.payments.application.port.in.players.SubscribePlayerToPaymentUseCase;
+import com.manager.payments.application.port.in.subscriptions.FindSubscriptionUseCase;
+import com.manager.payments.application.port.in.subscriptions.SubscribePlayerToPaymentUseCase;
 import com.manager.payments.model.subscriptions.Subscription;
 import com.manager.shared.response.ErrorResponse;
 import com.manager.shared.response.ResponseDto;
@@ -18,6 +19,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,7 +38,24 @@ import java.util.UUID;
 public class SubscriptionController {
 
     private final SubscribePlayerToPaymentUseCase subscribePlayerToPaymentUseCase;
+    private final FindSubscriptionUseCase findSubscriptionUseCase;
     private final SubscriptionMapper subscriptionMapper;
+
+    @Operation(summary = "Get subscription by id")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Subscription found", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "400", description = "Invalid subscription id",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Subscription not found",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class)))
+    })
+    @GetMapping("/{subscriptionId}")
+    public ResponseEntity<ResponseDto<SubscriptionDto>> getSubscription(@PathVariable("subscriptionId") UUID subscriptionId) {
+        Subscription subscription = findSubscriptionUseCase.findById(subscriptionId);
+        return ResponseEntity.ok(new ResponseDto<>(subscriptionMapper.toSubscriptionDto(subscription)));
+    }
 
     @Operation(summary = "Subscribes a player to a payment")
     @ApiResponses(value = {

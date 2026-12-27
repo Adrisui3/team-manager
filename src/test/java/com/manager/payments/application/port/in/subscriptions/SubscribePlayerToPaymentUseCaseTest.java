@@ -1,10 +1,10 @@
-package com.manager.payments.application.port.in.players;
+package com.manager.payments.application.port.in.subscriptions;
 
 import com.manager.payments.application.port.out.PaymentRepository;
 import com.manager.payments.application.port.out.PlayerRepository;
 import com.manager.payments.application.port.out.ReceiptRepository;
 import com.manager.payments.application.port.out.SubscriptionRepository;
-import com.manager.payments.application.service.players.SubscribePlayerToPaymentService;
+import com.manager.payments.application.service.subscriptions.SubscribePlayerToPaymentService;
 import com.manager.payments.generator.PaymentGenerator;
 import com.manager.payments.generator.PlayerGenerator;
 import com.manager.payments.generator.SubscriptionGenerator;

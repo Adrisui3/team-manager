@@ -1,4 +1,4 @@
-package com.manager.payments.application.port.in.players;
+package com.manager.payments.application.port.in.subscriptions;
 
 import com.manager.payments.adapter.out.persistence.subscriptions.SubscriptionJpaEntity;
 import com.manager.payments.application.port.out.PaymentRepository;

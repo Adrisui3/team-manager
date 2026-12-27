@@ -1,6 +1,6 @@
-package com.manager.payments.application.service.players;
+package com.manager.payments.application.service.subscriptions;
 
-import com.manager.payments.application.port.in.players.SubscribePlayerToPaymentUseCase;
+import com.manager.payments.application.port.in.subscriptions.SubscribePlayerToPaymentUseCase;
 import com.manager.payments.application.port.out.PaymentRepository;
 import com.manager.payments.application.port.out.ReceiptRepository;
 import com.manager.payments.application.port.out.SubscriptionRepository;
@@ -68,7 +68,7 @@ public class SubscribePlayerToPaymentService implements SubscribePlayerToPayment
         }
 
         Subscription subscription = subscriptionRepository.findActiveByPlayerIdAndPaymentId(playerId, paymentId)
-                .orElseThrow(() -> new SubscriptionNotFoundException(playerId, paymentId));
+                .orElseThrow(() -> SubscriptionNotFoundException.byPlayerAndPayment(playerId, paymentId));
         subscriptionRepository.save(subscription.cancel(LocalDate.now(clock)));
     }
 }
