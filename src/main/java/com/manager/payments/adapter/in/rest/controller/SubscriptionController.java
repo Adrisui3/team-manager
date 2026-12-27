@@ -17,12 +17,15 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.UUID;
 
 @Tag(name = "Subscriptions", description = "Subscriptions management endpoints")
 @RestController
@@ -54,5 +57,24 @@ public class SubscriptionController {
                 requestDTO.paymentId(), requestDTO.endDate());
         return ResponseEntity.created(URI.create("/v1/players/" + requestDTO.playerId() + "/payments"))
                 .body(new ResponseDto<>(subscriptionMapper.toSubscriptionDto(subscription)));
+    }
+
+    @Operation(summary = "Unsubscribes a player from a payment")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Subscription cancelled",
+                    useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "400", description = "Missing or invalid player or payment id",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Player, payment or active subscription not found",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
+                            ErrorResponse.class)))
+    })
+    @DeleteMapping
+    public ResponseEntity<ResponseDto<String>> cancelSubscription(@RequestParam(name = "playerId") UUID playerId,
+                                                                  @RequestParam(name = "paymentId") UUID paymentId) {
+        subscribePlayerToPaymentUseCase.unsubscribe(playerId, paymentId);
+        return ResponseEntity.ok(new ResponseDto<>("Player with id " + playerId + " was " +
+                "unsubscribed from payment with id " + paymentId));
     }
 }

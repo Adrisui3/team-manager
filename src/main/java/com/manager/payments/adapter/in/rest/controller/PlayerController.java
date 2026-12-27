@@ -45,7 +45,6 @@ import java.util.UUID;
 public class PlayerController {
 
     private final CreatePlayerUseCase createPlayerUseCase;
-    private final SubscribePlayerToPaymentUseCase subscribePlayerToPaymentUseCase;
     private final PlayerMapper playerMapper;
     private final ReceiptMapper receiptMapper;
     private final PaymentMapper paymentMapper;
@@ -138,22 +137,6 @@ public class PlayerController {
                                                                       @ParameterObject Pageable pageable) {
         Page<Payment> payments = getPlayerPaymentsUseCase.getPlayerPayments(playerId, pageable);
         return ResponseEntity.ok(PageResponse.of(payments.map(paymentMapper::toPaymentDto)));
-    }
-
-    @Operation(summary = "Unassigns a payment from a given player")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Assignment deleted",
-                    useReturnTypeSchema = true),
-            @ApiResponse(responseCode = "404", description = "Player, payment or assignment not found",
-                    content = @Content(mediaType = "application/json", schema = @Schema(implementation =
-                            ErrorResponse.class))),
-    })
-    @DeleteMapping("/{playerId}/unassign/{paymentId}")
-    public ResponseEntity<ResponseDto<String>> unassignPaymentFromPlayer(@PathVariable("playerId") UUID playerId,
-                                                                         @PathVariable("paymentId") UUID paymentId) {
-        subscribePlayerToPaymentUseCase.unsubscribe(playerId, paymentId);
-        return ResponseEntity.ok(new ResponseDto<>("Payment with id " + playerId + " was " +
-                "unassigned from player with id " + playerId));
     }
 
     @Operation(summary = "Delete player")
