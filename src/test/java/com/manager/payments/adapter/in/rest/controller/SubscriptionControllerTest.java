@@ -106,13 +106,13 @@ class SubscriptionControllerTest {
 
     @Test
     void shouldCreateSubscriptionWithEndDate() throws Exception {
-        when(subscribePlayerToPaymentUseCase.subscribe(PLAYER_ID, PAYMENT_ID, END_DATE))
-                .thenReturn(SubscriptionGenerator.subscription().endDate(END_DATE).build());
+        Subscription subscription = SubscriptionGenerator.subscription().endDate(END_DATE).build();
+        when(subscribePlayerToPaymentUseCase.subscribe(PLAYER_ID, PAYMENT_ID, END_DATE)).thenReturn(subscription);
 
         createSubscription("""
                 {"playerId": "%s", "paymentId": "%s", "endDate": "2027-03-31"}""".formatted(PLAYER_ID, PAYMENT_ID))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/v1/players/" + PLAYER_ID + "/payments"))
+                .andExpect(header().string("Location", "/v1/subscriptions/" + subscription.id()))
                 .andExpect(jsonPath("$.data.endDate").value("2027-03-31"));
     }
 

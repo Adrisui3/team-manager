@@ -75,7 +75,7 @@ public class SubscriptionController {
     public ResponseEntity<ResponseDto<SubscriptionDto>> createSubscription(@Valid @RequestBody CreateSubscriptionRequestDTO requestDTO) {
         Subscription subscription = subscribePlayerToPaymentUseCase.subscribe(requestDTO.playerId(),
                 requestDTO.paymentId(), requestDTO.endDate());
-        return ResponseEntity.created(URI.create("/v1/players/" + requestDTO.playerId() + "/payments"))
+        return ResponseEntity.created(URI.create("/v1/subscriptions/" + subscription.id()))
                 .body(new ResponseDto<>(subscriptionMapper.toSubscriptionDto(subscription)));
     }
 
